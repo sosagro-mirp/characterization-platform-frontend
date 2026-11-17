@@ -12,7 +12,7 @@ export default function OptionBars({ options }: OptionBarsProps) {
     return <p className="text-sm text-text-muted">Sin datos suficientes.</p>;
   }
 
-  const sorted = [...options].sort((a, b) => b.percentage - a.percentage);
+  const sorted = options.toSorted((a, b) => b.percentage - a.percentage);
 
   return (
     <div className="flex flex-col gap-2">

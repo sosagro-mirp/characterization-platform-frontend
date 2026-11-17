@@ -156,7 +156,7 @@ export default function InstrumentQuestionFlow({
     const progress = totalVisible > 0 ? ((visibleIndex + 1) / totalVisible) * 100 : 0;
 
     const sortedSections = useMemo(
-        () => [...sections].sort((a, b) => a.order - b.order),
+        () => sections.toSorted((a, b) => a.order - b.order),
         [sections],
     );
     const currentSectionName = currentItem?.sectionName ?? sortedSections[0]?.name ?? "";

@@ -58,9 +58,9 @@ export default function QuestionForm({
   const [showTypeWarning, setShowTypeWarning] = useState(false);
   const [pendingTypeId, setPendingTypeId] = useState<string | null>(null);
 
-  const orderedQuestions = [...sections]
-    .sort((a, b) => a.order - b.order)
-    .flatMap((s) => [...s.questions].sort((a, b) => a.order - b.order));
+  const orderedQuestions = sections
+    .toSorted((a, b) => a.order - b.order)
+    .flatMap((s) => s.questions.toSorted((a, b) => a.order - b.order));
   const currentIdx = orderedQuestions.findIndex(
     (q) => q.questionId === question.questionId
   );

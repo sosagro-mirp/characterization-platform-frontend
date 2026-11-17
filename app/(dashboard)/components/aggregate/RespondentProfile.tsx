@@ -16,7 +16,7 @@ interface RespondentProfileProps {
 }
 
 function BucketBarChart({ data }: { data: DashboardOverviewBucket[] }) {
-  const sorted = [...data].sort((a, b) => b.count - a.count);
+  const sorted = data.toSorted((a, b) => b.count - a.count);
   const height = Math.max(100, sorted.length * 32);
 
   return (

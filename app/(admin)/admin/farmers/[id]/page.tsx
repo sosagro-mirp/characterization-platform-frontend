@@ -221,7 +221,7 @@ export default function EditFarmerPage() {
       ? farmName !== (farmer.farm.name ?? "") ||
         vereda !== (farmer.farm.vereda ?? "") ||
         altitude !== (farmer.farm.altitude != null ? String(farmer.farm.altitude) : "") ||
-        [...selectedCropIds].sort().join() !==
+        selectedCropIds.toSorted().join() !==
           (farmer.farm.crops ?? []).map((c) => c.cropId).sort().join()
       : false);
 
