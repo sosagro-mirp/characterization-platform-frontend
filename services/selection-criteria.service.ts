@@ -32,6 +32,13 @@ export function updateCriterion(
   );
 }
 
+/** Orden de los criterios; no crea versión ni desactualiza ajustes. */
+export function reorderCriteria(criterionIds: string[]): Promise<CriterionView[]> {
+  return apiClient.put<CriterionView[]>("/api/selection-criteria/order", {
+    criterionIds,
+  });
+}
+
 export function archiveCriterion(criterionId: string): Promise<CriterionView> {
   return apiClient.post<CriterionView>(
     `/api/selection-criteria/${criterionId}/archive`,

@@ -69,7 +69,10 @@ export interface CriterionView {
   weight: CriterionWeight;
   combination: Combination;
   sortOrder: number;
+  /** Control de edición; sube también al archivar o restaurar. */
   version: number;
+  /** Versión de la definición: contra ella se marca un ajuste desactualizado. */
+  definitionVersion: number;
   archived: boolean;
   archivedAt: string | null;
   createdAt: string;

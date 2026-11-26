@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, TriangleAlert } from "lucide-react";
 import { CriterionForm } from "@/components/admin/selection-criteria/CriterionForm";
 import {
   ghostButton,
@@ -21,6 +21,7 @@ import type { CriterionView } from "@/lib/selection-criteria/types";
 import {
   archiveCriterion,
   listCriteria,
+  reorderCriteria,
   restoreCriterion,
 } from "@/services/selection-criteria.service";
 import { listDepartments } from "@/services/departments.service";
@@ -75,6 +76,24 @@ export default function SelectionCriteriaPage() {
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo cambiar el criterio.");
+    }
+  };
+
+  // Mueve un criterio dentro de su fase; el orden es el de la matriz y el Excel.
+  const move = async (phaseItems: CriterionView[], index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (!criteria || target < 0 || target >= phaseItems.length) return;
+    const moved = phaseItems.toSpliced(index, 1).toSpliced(target, 0, phaseItems[index]);
+    const others = criteria.filter((c) => !phaseItems.includes(c));
+    const ordered = [...others, ...moved].toSorted((a, b) =>
+      a.phase === b.phase ? 0 : a.phase === "preselection" ? -1 : 1,
+    );
+    try {
+      await reorderCriteria(ordered.map((c) => c.criterionId));
+      setStatus(`«${phaseItems[index].name}» movido ${delta < 0 ? "arriba" : "abajo"}.`);
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo cambiar el orden.");
     }
   };
 
@@ -147,7 +166,7 @@ export default function SelectionCriteriaPage() {
             <section key={g.phase} className="space-y-2">
               <h2 className="text-lg font-semibold">{PHASE_LABEL[g.phase]}</h2>
               <ol className="space-y-2">
-                {g.items.map((c) => (
+                {g.items.map((c, index) => (
                   <li
                     key={c.criterionId}
                     className={`rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 ${c.archived ? "opacity-70" : ""}`}
@@ -161,7 +180,7 @@ export default function SelectionCriteriaPage() {
                           )}
                         </p>
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          {KIND_LABEL[c.kind]} · {WEIGHT_LABEL[c.weight]} · versión {c.version}
+                          {KIND_LABEL[c.kind]} · {WEIGHT_LABEL[c.weight]} · versión {c.definitionVersion}
                           {c.isSensitive ? " · sensible" : ""}
                         </p>
                         <p className="text-[11px] text-[var(--text-muted)]">{scope(c)}</p>
@@ -190,6 +209,24 @@ export default function SelectionCriteriaPage() {
                         )}
                       </div>
                       <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void move(g.items, index, -1)}
+                          disabled={index === 0}
+                          aria-label={`Subir «${c.name}»`}
+                          className={`${ghostButton} disabled:opacity-30`}
+                        >
+                          <ArrowUp className="size-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void move(g.items, index, 1)}
+                          disabled={index === g.items.length - 1}
+                          aria-label={`Bajar «${c.name}»`}
+                          className={`${ghostButton} disabled:opacity-30`}
+                        >
+                          <ArrowDown className="size-3.5" aria-hidden="true" />
+                        </button>
                         {!c.archived && (
                           <button type="button" onClick={() => setEditing(c)} className={secondaryButton}>
                             Editar

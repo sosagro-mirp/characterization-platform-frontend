@@ -119,7 +119,7 @@ export function CriterionCellDialog({
             Ajuste manual: «{cell.override.reason}» — {cell.override.updatedBy},{" "}
             {new Date(cell.override.updatedAt).toLocaleString("es-CO")}.
             {cell.override.stale &&
-              ` Desactualizado: se hizo con «${label(cell.override.autoStatusAtOverride)}» automático y la versión ${cell.override.criterionVersion} del criterio; hoy el automático es «${label(cell.auto)}» y la versión ${criterion.version}. Sigue vigente hasta que alguien lo cambie.`}
+              ` Desactualizado: se hizo con «${label(cell.override.autoStatusAtOverride)}» automático y la versión ${cell.override.criterionVersion} del criterio; hoy el automático es «${label(cell.auto)}» y la versión ${criterion.definitionVersion}. Sigue vigente hasta que alguien lo cambie.`}
           </p>
         )}
         {cell.warnings.map((w) => (

@@ -160,7 +160,7 @@ export function CriterionForm({
       title={criterion ? `Editar «${criterion.name}»` : "Nuevo criterio"}
       subtitle={
         criterion
-          ? `Versión ${criterion.version}. Guardar crea la versión ${criterion.version + 1} y cambia de inmediato la evaluación de todas las fincas; los ajustes manuales quedan marcados como desactualizados.`
+          ? `Versión ${criterion.definitionVersion} de la definición. Guardar crea la versión ${criterion.definitionVersion + 1} y cambia de inmediato la evaluación de todas las fincas; los ajustes manuales quedan marcados como desactualizados.`
           : "Los criterios son informativos: no deciden ni bloquean la selección."
       }
       onClose={onClose}
