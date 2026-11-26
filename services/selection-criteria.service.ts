@@ -1,0 +1,127 @@
+import { apiClient } from "@/lib/apiClient";
+import type {
+  CriteriaMatrix,
+  CriteriaRow,
+  CriterionInput,
+  CriterionView,
+  OverrideEvent,
+  OverrideStatus,
+  RevisionView,
+} from "@/lib/selection-criteria/types";
+
+// Spec 113 — criterios de selección. Solo ADMIN y RESEARCHER.
+
+export function listCriteria(includeArchived = false): Promise<CriterionView[]> {
+  return apiClient.get<CriterionView[]>(
+    `/api/selection-criteria${includeArchived ? "?includeArchived=true" : ""}`,
+    { cache: "no-store" },
+  );
+}
+
+export function createCriterion(body: CriterionInput): Promise<CriterionView> {
+  return apiClient.post<CriterionView>("/api/selection-criteria", body);
+}
+
+export function updateCriterion(
+  criterionId: string,
+  body: CriterionInput & { expectedVersion: number },
+): Promise<CriterionView> {
+  return apiClient.put<CriterionView>(
+    `/api/selection-criteria/${criterionId}`,
+    body,
+  );
+}
+
+export function archiveCriterion(criterionId: string): Promise<CriterionView> {
+  return apiClient.post<CriterionView>(
+    `/api/selection-criteria/${criterionId}/archive`,
+    {},
+  );
+}
+
+export function restoreCriterion(criterionId: string): Promise<CriterionView> {
+  return apiClient.post<CriterionView>(
+    `/api/selection-criteria/${criterionId}/restore`,
+    {},
+  );
+}
+
+export function getCriterionRevisions(
+  criterionId: string,
+): Promise<RevisionView[]> {
+  return apiClient.get<RevisionView[]>(
+    `/api/selection-criteria/${criterionId}/revisions`,
+    { cache: "no-store" },
+  );
+}
+
+export function getCriteriaMatrix(): Promise<CriteriaMatrix> {
+  return apiClient.get<CriteriaMatrix>("/api/selection-criteria/matrix", {
+    cache: "no-store",
+  });
+}
+
+export function getFarmCriteria(
+  farmId: string,
+): Promise<CriteriaMatrix & { row: CriteriaRow }> {
+  return apiClient.get<CriteriaMatrix & { row: CriteriaRow }>(
+    `/api/selection-criteria/matrix/${farmId}`,
+    { cache: "no-store" },
+  );
+}
+
+export function setCriterionOverride(
+  criterionId: string,
+  farmId: string,
+  body: { status: OverrideStatus | null; reason: string; expectedVersion: number },
+): Promise<unknown> {
+  return apiClient.put(
+    `/api/selection-criteria/${criterionId}/overrides/${farmId}`,
+    body,
+  );
+}
+
+export function getOverrideHistory(
+  farmId: string,
+  criterionId?: string,
+): Promise<OverrideEvent[]> {
+  const q = criterionId ? `?criterionId=${encodeURIComponent(criterionId)}` : "";
+  return apiClient.get<OverrideEvent[]>(
+    `/api/selection-criteria/overrides/${farmId}/history${q}`,
+    { cache: "no-store" },
+  );
+}
+
+export function exportCriteria(
+  farmIds: string[],
+  filters: Record<string, unknown>,
+): Promise<Blob> {
+  return apiClient.post<Blob>(
+    "/api/selection-criteria/export",
+    { farmIds, filters },
+    { blob: true },
+  );
+}
+
+export interface QuestionSearchItem {
+  questionId: string;
+  text: string;
+  type: string;
+  sectionId: string;
+  sectionName: string;
+  instrumentId: string;
+  instrumentName: string;
+  instrumentCode: string | null;
+  archivedAt: string | null;
+  isSelectionCriteria: boolean;
+  isSensitive: boolean;
+}
+
+export function searchQuestions(
+  q: string,
+): Promise<{ items: QuestionSearchItem[]; total: number }> {
+  return apiClient.get<{ items: QuestionSearchItem[]; total: number }>(
+    `/api/questions/search?q=${encodeURIComponent(q)}`,
+    { cache: "no-store" },
+  );
+}

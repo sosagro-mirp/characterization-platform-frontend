@@ -58,6 +58,14 @@ export default function AdminShell({ children }: AdminShellProps) {
           </Link>
         )}
         {(role === "admin" || role === "researcher") && (
+          <Link
+            href="/admin/selection-criteria"
+            className={navLinkClass("/admin/selection-criteria")}
+          >
+            Criterios de selección
+          </Link>
+        )}
+        {(role === "admin" || role === "researcher") && (
           <Link href="/admin/consents" className={navLinkClass("/admin/consents")}>
             Consentimiento
           </Link>

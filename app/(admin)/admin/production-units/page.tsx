@@ -5,6 +5,9 @@ import { Download } from "lucide-react";
 import { SelectionCounter } from "@/components/admin/production-units/SelectionCounter";
 import { SelectionDialog } from "@/components/admin/production-units/SelectionDialog";
 import { ProductionUnitsTable } from "@/components/admin/production-units/ProductionUnitsTable";
+import { CriteriaMatrix } from "@/components/admin/selection-criteria/CriteriaMatrix";
+import type { CriteriaMatrix as CriteriaMatrixData } from "@/lib/selection-criteria/types";
+import { getCriteriaMatrix } from "@/services/selection-criteria.service";
 import { STATUS_LABELS } from "@/components/common/StatusChip";
 import {
   applyUnitFilters,
@@ -66,6 +69,10 @@ export default function ProductionUnitsPage() {
   >([]);
   const [summary, setSummary] = useState<SelectionSummary | null>(null);
   const [deciding, setDeciding] = useState<UnitRow | null>(null);
+  // Spec 113 — pestaña «Criterios».
+  const [tab, setTab] = useState<"coverage" | "criteria">("coverage");
+  const [criteria, setCriteria] = useState<CriteriaMatrixData | null>(null);
+  const [criteriaError, setCriteriaError] = useState<string | null>(null);
 
   const load = () => {
     getProductionUnits()
@@ -80,6 +87,16 @@ export default function ProductionUnitsPage() {
     getSelectionSummary()
       .then(setSummary)
       .catch(() => setSummary(null));
+    getCriteriaMatrix()
+      .then((m) => {
+        setCriteria(m);
+        setCriteriaError(null);
+      })
+      .catch((err) =>
+        setCriteriaError(
+          err instanceof Error ? err.message : "No se pudieron cargar los criterios.",
+        ),
+      );
   };
 
   useEffect(load, []);
@@ -411,6 +428,7 @@ export default function ProductionUnitsPage() {
             >
               Limpiar filtros
             </button>
+            {tab === "coverage" && (
             <button
               type="button"
               onClick={() => void handleExport()}
@@ -422,6 +440,7 @@ export default function ProductionUnitsPage() {
                 ? "Generando…"
                 : `Exportar a Excel (${filtered.length})`}
             </button>
+            )}
             <button
               type="button"
               onClick={() => void handleExportSelection()}
@@ -445,6 +464,68 @@ export default function ProductionUnitsPage() {
             </p>
           )}
 
+          <div
+            role="tablist"
+            aria-label="Vista"
+            className="flex gap-1 border-b border-[var(--border)]"
+          >
+            {(
+              [
+                ["coverage", "Cobertura"],
+                ["criteria", "Criterios"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                id={`tab-${key}`}
+                aria-selected={tab === key}
+                aria-controls={`panel-${key}`}
+                onClick={() => setTab(key)}
+                className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
+                  tab === key
+                    ? "border-brand text-brand"
+                    : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {tab === "criteria" && (
+            <div role="tabpanel" id="panel-criteria" aria-labelledby="tab-criteria">
+              {criteriaError && (
+                <p className="rounded-lg bg-[var(--danger-bg)] px-3 py-2 text-sm text-[var(--danger-fg)]">
+                  {criteriaError}
+                </p>
+              )}
+              {!criteria && !criteriaError && (
+                <p className="text-sm text-[var(--text-muted)]">Cargando…</p>
+              )}
+              {criteria && (
+                <CriteriaMatrix
+                  units={filtered}
+                  matrix={criteria}
+                  baseFilters={{
+                    departmentId,
+                    townId,
+                    cropId,
+                    instrumentId,
+                    statuses,
+                    columns: columnFilters,
+                    selection: selectionFilter,
+                  }}
+                  onReload={load}
+                  onDownload={downloadBlob}
+                />
+              )}
+            </div>
+          )}
+
+          {tab === "coverage" && (
+          <div role="tabpanel" id="panel-coverage" aria-labelledby="tab-coverage" className="space-y-6">
           {/* La tabla debe renderizarse siempre: sus encabezados alojan los
               inputs de filtro y, si se desmonta con 0 resultados, el usuario
               no puede editarlos. El mensaje vacío vive dentro de la tabla. */}
@@ -518,6 +599,8 @@ export default function ProductionUnitsPage() {
               </div>
             )}
           </section>
+          </div>
+          )}
         </>
       )}
       {deciding && data && (
@@ -525,6 +608,7 @@ export default function ProductionUnitsPage() {
           key={deciding.farmId}
           row={deciding}
           columns={data.instruments}
+          criteria={criteria}
           onClose={() => setDeciding(null)}
           onSaved={() => {
             setDeciding(null);

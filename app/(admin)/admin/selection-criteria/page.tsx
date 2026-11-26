@@ -1,0 +1,227 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Plus, TriangleAlert } from "lucide-react";
+import { CriterionForm } from "@/components/admin/selection-criteria/CriterionForm";
+import {
+  ghostButton,
+  primaryButton,
+  secondaryButton,
+} from "@/components/admin/selection-criteria/ModalShell";
+import { RevisionsDialog } from "@/components/admin/selection-criteria/RevisionsDialog";
+import {
+  KIND_LABEL,
+  OPERATOR_LABEL,
+  PHASE_LABEL,
+  WARNING_LABEL,
+  WEIGHT_LABEL,
+} from "@/lib/selection-criteria/labels";
+import type { CriterionView } from "@/lib/selection-criteria/types";
+import {
+  archiveCriterion,
+  listCriteria,
+  restoreCriterion,
+} from "@/services/selection-criteria.service";
+import { listDepartments } from "@/services/departments.service";
+import { listCrops } from "@/services/types-of-crops.service";
+
+// Spec 113 — catálogo de criterios de preselección y selección.
+
+export default function SelectionCriteriaPage() {
+  const [criteria, setCriteria] = useState<CriterionView[] | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [editing, setEditing] = useState<CriterionView | "new" | null>(null);
+  const [history, setHistory] = useState<CriterionView | null>(null);
+  const [catalog, setCatalog] = useState<{
+    departments: { departmentId: string; name: string }[];
+    crops: { cropId: string; name: string }[];
+  }>({ departments: [], crops: [] });
+
+  const load = useCallback(() => {
+    listCriteria(showArchived)
+      .then((c) => {
+        setCriteria(c);
+        setError(null);
+      })
+      .catch((e) =>
+        setError(e instanceof Error ? e.message : "No se pudieron cargar los criterios."),
+      );
+  }, [showArchived]);
+
+  useEffect(load, [load]);
+  useEffect(() => {
+    Promise.all([listDepartments(), listCrops()])
+      .then(([departments, crops]) =>
+        setCatalog({
+          departments: departments.toSorted((a, b) => a.name.localeCompare(b.name, "es")),
+          crops: crops.toSorted((a, b) => a.name.localeCompare(b.name, "es")),
+        }),
+      )
+      .catch(() => undefined);
+  }, []);
+
+  const toggleArchive = async (c: CriterionView) => {
+    try {
+      if (c.archived) await restoreCriterion(c.criterionId);
+      else await archiveCriterion(c.criterionId);
+      setStatus(
+        c.archived
+          ? `«${c.name}» restaurado: vuelve a evaluarse.`
+          : `«${c.name}» archivado: deja de evaluarse y no sale en la matriz ni en el Excel.`,
+      );
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo cambiar el criterio.");
+    }
+  };
+
+  const scope = (c: CriterionView) =>
+    [
+      c.departments.length ? c.departments.map((d) => d.name).join(", ") : "Todos los departamentos",
+      c.crops.length ? c.crops.map((x) => x.name).join(", ") : "todos los cultivos",
+    ].join(" · ");
+
+  const grouped = (["preselection", "selection"] as const).map((phase) => ({
+    phase,
+    items: (criteria ?? []).filter((c) => c.phase === phase),
+  }));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
+            Criterios de selección
+          </h1>
+          <p className="max-w-2xl text-sm text-[var(--text-muted)]">
+            Criterios de preselección y selección de unidades productivas. Son
+            informativos: no deciden ni bloquean la selección. Consulta quién
+            cumple en{" "}
+            <Link href="/admin/production-units" className="text-brand underline">
+              Unidades productivas → Criterios
+            </Link>
+            .
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setEditing("new")}
+          className={`${primaryButton} flex items-center gap-1.5`}
+        >
+          <Plus className="size-3.5" aria-hidden="true" /> Nuevo criterio
+        </button>
+      </div>
+
+      <label className="inline-flex items-center gap-2 text-xs">
+        <input
+          type="checkbox"
+          checked={showArchived}
+          onChange={(e) => setShowArchived(e.target.checked)}
+          className="accent-[var(--brand)]"
+        />
+        Mostrar archivados
+      </label>
+
+      <p role="status" className="text-xs text-[var(--success-fg)]">
+        {status}
+      </p>
+      {error && (
+        <p className="rounded-lg bg-[var(--danger-bg)] px-3 py-2 text-sm text-[var(--danger-fg)]">
+          {error}
+        </p>
+      )}
+      {!criteria && !error && <p className="text-sm text-[var(--text-muted)]">Cargando…</p>}
+      {criteria && criteria.length === 0 && (
+        <p className="text-sm text-[var(--text-muted)]">
+          Aún no hay criterios. Crea el primero con «Nuevo criterio».
+        </p>
+      )}
+
+      {criteria &&
+        grouped
+          .filter((g) => g.items.length)
+          .map((g) => (
+            <section key={g.phase} className="space-y-2">
+              <h2 className="text-lg font-semibold">{PHASE_LABEL[g.phase]}</h2>
+              <ol className="space-y-2">
+                {g.items.map((c) => (
+                  <li
+                    key={c.criterionId}
+                    className={`rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 ${c.archived ? "opacity-70" : ""}`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium">
+                          {c.name}
+                          {c.archived && (
+                            <span className="ml-2 text-[11px] text-[var(--text-muted)]">(archivado)</span>
+                          )}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {KIND_LABEL[c.kind]} · {WEIGHT_LABEL[c.weight]} · versión {c.version}
+                          {c.isSensitive ? " · sensible" : ""}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">{scope(c)}</p>
+                        {c.description && <p className="text-xs">{c.description}</p>}
+                        <ul className="list-disc pl-5 text-xs">
+                          {c.conditions.map((k) => (
+                            <li key={k.conditionId}>
+                              {k.questions.map((q) => q.instrumentCode ?? q.instrumentName).join(" / ")}:{" "}
+                              {k.questions[0]?.text} — {OPERATOR_LABEL[k.operator] ?? k.operator}{" "}
+                              {k.options.length
+                                ? [...new Set(k.options.map((o) => o.text))].join(", ")
+                                : k.operator === "between"
+                                  ? `${k.value} y ${k.valueTo}`
+                                  : (k.value ?? "")}
+                              {k.unitOptions.length
+                                ? ` ${[...new Set(k.unitOptions.map((o) => o.text))].join("/")}`
+                                : ""}
+                            </li>
+                          ))}
+                        </ul>
+                        {c.warnings.length > 0 && (
+                          <p className="flex items-start gap-1 text-[11px] text-[var(--warning-fg)]">
+                            <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+                            {c.warnings.map((w) => WARNING_LABEL[w] ?? w).join(" ")}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex gap-1.5">
+                        {!c.archived && (
+                          <button type="button" onClick={() => setEditing(c)} className={secondaryButton}>
+                            Editar
+                          </button>
+                        )}
+                        <button type="button" onClick={() => setHistory(c)} className={ghostButton}>
+                          Versiones
+                        </button>
+                        <button type="button" onClick={() => void toggleArchive(c)} className={ghostButton}>
+                          {c.archived ? "Restaurar" : "Archivar"}
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+
+      {editing && (
+        <CriterionForm
+          criterion={editing === "new" ? null : editing}
+          catalog={catalog}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setStatus(editing === "new" ? "Criterio creado." : "Nueva versión guardada.");
+            setEditing(null);
+            load();
+          }}
+        />
+      )}
+      {history && <RevisionsDialog criterion={history} onClose={() => setHistory(null)} />}
+    </div>
+  );
+}

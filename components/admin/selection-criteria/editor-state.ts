@@ -1,0 +1,163 @@
+import {
+  NUMERIC_OPERATORS,
+  OPTION_OPERATORS,
+} from "@/lib/selection-criteria/condition-validation";
+import type {
+  ConditionInput,
+  CriterionInput,
+  CriterionView,
+  Quantifier,
+} from "@/lib/selection-criteria/types";
+
+// Spec 113 — estado del editor de criterios y su conversión al contrato.
+
+export interface EditorQuestion {
+  questionId: string;
+  text: string;
+  typeName: string;
+  instrumentLabel: string;
+  instrumentId: string;
+  archived: boolean;
+  isSensitive: boolean;
+  options: { optionId: string; text: string; isOther: boolean }[];
+}
+
+export interface EditorCondition {
+  key: string;
+  questions: EditorQuestion[];
+  operator: string;
+  optionIds: string[];
+  unitOptionIds: string[];
+  value: string;
+  valueTo: string;
+  quantifier: Quantifier;
+}
+
+export interface EditorState {
+  name: string;
+  description: string;
+  phase: CriterionInput["phase"];
+  kind: CriterionInput["kind"];
+  weight: CriterionInput["weight"];
+  combination: CriterionInput["combination"];
+  departmentIds: string[];
+  cropIds: string[];
+  conditions: EditorCondition[];
+}
+
+let seq = 0;
+export const newKey = () => `c${Date.now()}-${seq++}`;
+
+export const emptyCondition = (): EditorCondition => ({
+  key: newKey(),
+  questions: [],
+  operator: "",
+  optionIds: [],
+  unitOptionIds: [],
+  value: "",
+  valueTo: "",
+  quantifier: "any",
+});
+
+export const emptyState = (): EditorState => ({
+  name: "",
+  description: "",
+  phase: "preselection",
+  kind: "inclusion",
+  weight: "mandatory",
+  combination: "all",
+  departmentIds: [],
+  cropIds: [],
+  conditions: [emptyCondition()],
+});
+
+export const instrumentLabel = (code: string | null, name: string) =>
+  code ? `${code} — ${name}` : name;
+
+export function fromView(c: CriterionView): EditorState {
+  return {
+    name: c.name,
+    description: c.description ?? "",
+    phase: c.phase,
+    kind: c.kind,
+    weight: c.weight,
+    combination: c.combination,
+    departmentIds: c.departmentIds,
+    cropIds: c.cropIds,
+    conditions: c.conditions.map((k) => ({
+      key: newKey(),
+      questions: k.questions.map((q) => ({
+        questionId: q.questionId,
+        text: q.text,
+        typeName: q.typeName,
+        instrumentLabel: instrumentLabel(q.instrumentCode, q.instrumentName),
+        instrumentId: q.instrumentId,
+        archived: q.archived,
+        isSensitive: q.isSensitive,
+        options: q.questionOptions ?? [],
+      })),
+      operator: k.operator,
+      optionIds: k.optionIds,
+      unitOptionIds: k.unitOptionIds,
+      value: k.value === null ? "" : String(k.value),
+      valueTo: k.valueTo === null ? "" : String(k.valueTo),
+      quantifier: k.quantifier,
+    })),
+  };
+}
+
+const num = (s: string): number | null => {
+  if (s.trim() === "") return null;
+  const n = Number(s.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+
+export function toConditionInput(c: EditorCondition): ConditionInput {
+  const numeric = NUMERIC_OPERATORS.includes(c.operator);
+  const withUnit = numeric && c.questions[0]?.typeName === "numeric_with_unit";
+  return {
+    questionIds: c.questions.map((q) => q.questionId),
+    operator: c.operator,
+    optionIds: OPTION_OPERATORS.includes(c.operator) ? c.optionIds : [],
+    unitOptionIds: withUnit ? c.unitOptionIds : [],
+    value: num(c.value),
+    valueTo: num(c.valueTo),
+    quantifier: c.quantifier,
+  };
+}
+
+export function toInput(s: EditorState): CriterionInput {
+  return {
+    name: s.name.trim(),
+    description: s.description.trim() || null,
+    phase: s.phase,
+    kind: s.kind,
+    weight: s.weight,
+    combination: s.combination,
+    departmentIds: s.departmentIds,
+    cropIds: s.cropIds,
+    conditions: s.conditions.map((c) => {
+      const input = toConditionInput(c);
+      // Solo se envía lo que el operador usa (el backend rechaza lo demás).
+      return {
+        ...input,
+        value: input.value ?? undefined,
+        valueTo: c.operator === "between" ? (input.valueTo ?? undefined) : undefined,
+      };
+    }),
+  };
+}
+
+/** Opciones agrupadas por texto: elegir «Sí» marca el «Sí» de cada pregunta equivalente. */
+export function optionGroups(questions: EditorQuestion[]) {
+  const groups = new Map<string, { text: string; optionIds: string[] }>();
+  for (const q of questions) {
+    for (const o of q.options) {
+      const key = o.text.trim().toLocaleLowerCase("es");
+      const g = groups.get(key) ?? { text: o.text, optionIds: [] };
+      g.optionIds.push(o.optionId);
+      groups.set(key, g);
+    }
+  }
+  return [...groups.values()];
+}
