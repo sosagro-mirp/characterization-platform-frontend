@@ -53,15 +53,22 @@ export default function SelectionCriteriaPage() {
   }, [showArchived]);
 
   useEffect(load, [load]);
+  // Cada catálogo por separado: si uno falla, el otro sigue disponible y se avisa.
   useEffect(() => {
-    Promise.all([listDepartments(), listCrops()])
-      .then(([departments, crops]) =>
-        setCatalog({
-          departments: departments.toSorted((a, b) => a.name.localeCompare(b.name, "es")),
-          crops: crops.toSorted((a, b) => a.name.localeCompare(b.name, "es")),
-        }),
+    const byName = <T extends { name: string }>(xs: T[]) =>
+      xs.toSorted((a, b) => a.name.localeCompare(b.name, "es"));
+    listDepartments()
+      .then((departments) =>
+        setCatalog((c) => ({ ...c, departments: byName(departments) })),
       )
-      .catch(() => undefined);
+      .catch(() =>
+        setError("No se pudo cargar la lista de departamentos para el ámbito."),
+      );
+    listCrops()
+      .then((crops) => setCatalog((c) => ({ ...c, crops: byName(crops) })))
+      .catch(() =>
+        setError("No se pudo cargar la lista de cultivos para el ámbito."),
+      );
   }, []);
 
   const toggleArchive = async (c: CriterionView) => {
