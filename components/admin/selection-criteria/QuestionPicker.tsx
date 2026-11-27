@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { Plus, Star } from "lucide-react";
+import { questionTypeLabel } from "@/lib/selection-criteria/labels";
 import { getQuestion } from "@/services/questions.service";
 import {
   searchQuestions,
@@ -127,7 +128,7 @@ export function QuestionPicker({
           )}
           {item.text}
           <span className="block text-[10.5px] text-[var(--text-muted)]">
-            {item.sectionName} · {item.type}
+            {item.sectionName} · {questionTypeLabel(item.type)}
             {item.archivedAt ? " · archivada" : ""}
             {item.isSensitive ? " · dato sensible" : ""}
           </span>
@@ -136,7 +137,7 @@ export function QuestionPicker({
           type="button"
           disabled={taken || wrongType}
           onClick={() => void add(item)}
-          title={wrongType ? `Debe ser de tipo ${requiredType}` : undefined}
+          title={wrongType ? `Debe ser de tipo ${questionTypeLabel(requiredType)}` : undefined}
           className="flex shrink-0 items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 text-[11px] hover:bg-[var(--surface-muted)] disabled:opacity-40"
         >
           <Plus className="size-3" aria-hidden="true" />

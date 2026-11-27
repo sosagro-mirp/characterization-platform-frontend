@@ -73,6 +73,8 @@ export default function ProductionUnitsPage() {
   const [tab, setTab] = useState<"coverage" | "criteria">("coverage");
   const [criteria, setCriteria] = useState<CriteriaMatrixData | null>(null);
   const [criteriaError, setCriteriaError] = useState<string | null>(null);
+  // «Limpiar filtros» también reinicia los filtros propios de la matriz.
+  const [criteriaResetKey, setCriteriaResetKey] = useState(0);
 
   const load = () => {
     getProductionUnits()
@@ -244,6 +246,7 @@ export default function ProductionUnitsPage() {
     setStatuses([]);
     setColumnFilters({});
     setSelectionFilter([]);
+    setCriteriaResetKey((k) => k + 1);
   };
 
   return (
@@ -523,6 +526,7 @@ export default function ProductionUnitsPage() {
               )}
               {criteria && (
                 <CriteriaMatrix
+                  key={criteriaResetKey}
                   units={filtered}
                   matrix={criteria}
                   baseFilters={{

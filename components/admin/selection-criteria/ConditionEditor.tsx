@@ -10,6 +10,7 @@ import {
 import {
   OPERATOR_LABEL,
   QUANTIFIER_LABEL,
+  questionTypeLabel,
 } from "@/lib/selection-criteria/labels";
 import {
   optionGroups,
@@ -102,7 +103,7 @@ export function ConditionEditor({
               <span>
                 {q.text}
                 <span className="block text-[10.5px] text-[var(--text-muted)]">
-                  {q.instrumentLabel} · {q.typeName}
+                  {q.instrumentLabel} · {questionTypeLabel(q.typeName)}
                   {q.archived ? " · archivada (se sigue evaluando)" : ""}
                   {q.isSensitive ? " · dato sensible" : ""}
                 </span>

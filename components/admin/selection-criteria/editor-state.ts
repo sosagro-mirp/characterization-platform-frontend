@@ -71,8 +71,9 @@ export const emptyState = (): EditorState => ({
   conditions: [emptyCondition()],
 });
 
+// Algunos nombres ya empiezan por el código («S4.1: Poscosecha…»): no se repite.
 export const instrumentLabel = (code: string | null, name: string) =>
-  code ? `${code} — ${name}` : name;
+  !code || name.startsWith(code) ? name : `${code} — ${name}`;
 
 export function fromView(c: CriterionView): EditorState {
   return {

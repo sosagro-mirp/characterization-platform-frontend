@@ -120,3 +120,18 @@ export const OVERRIDE_STATUSES = [
   "no_cumple",
   "no_aplica",
 ] as const;
+
+/** Nombre en español del tipo de pregunta (el backend devuelve el interno). */
+const QUESTION_TYPE_LABEL: Record<string, string> = {
+  single_choice: "opción única",
+  multiple_choice: "opción múltiple",
+  yes_no: "sí/no",
+  numeric: "numérica",
+  numeric_with_unit: "numérica con unidad",
+  likert: "escala Likert",
+  compliance: "cumplimiento",
+  open_text: "texto abierto",
+};
+
+export const questionTypeLabel = (type: string) =>
+  QUESTION_TYPE_LABEL[type] ?? type;
