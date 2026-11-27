@@ -468,6 +468,22 @@ export default function ProductionUnitsPage() {
             role="tablist"
             aria-label="Vista"
             className="flex gap-1 border-b border-[var(--border)]"
+            // Patrón ARIA de pestañas: flechas, Inicio y Fin mueven y activan.
+            onKeyDown={(e) => {
+              const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+              if (!keys.includes(e.key)) return;
+              e.preventDefault();
+              const order = ["coverage", "criteria"] as const;
+              const i = order.indexOf(tab);
+              const next =
+                e.key === "Home"
+                  ? order[0]
+                  : e.key === "End"
+                    ? order[order.length - 1]
+                    : order[(i + (e.key === "ArrowRight" ? 1 : -1) + order.length) % order.length];
+              setTab(next);
+              document.getElementById(`tab-${next}`)?.focus();
+            }}
           >
             {(
               [
@@ -481,6 +497,7 @@ export default function ProductionUnitsPage() {
                 role="tab"
                 id={`tab-${key}`}
                 aria-selected={tab === key}
+                tabIndex={tab === key ? 0 : -1}
                 aria-controls={`panel-${key}`}
                 onClick={() => setTab(key)}
                 className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${

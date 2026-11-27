@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { GitBranch } from "lucide-react";
 import { QuestionDetail, TypeOfQuestionSummary } from "@/app/(admin)/types";
 import { useInstrumentEditorStore } from "@/store/useInstrumentEditorStore";
@@ -49,6 +49,7 @@ export default function QuestionForm({
     question.isSelectionCriteria
   );
   const [isSensitive, setIsSensitive] = useState(question.isSensitive ?? false);
+  const sensitiveId = useId();
   const [isKeyQuestion, setIsKeyQuestion] = useState(question.isKeyQuestion);
   const [conditionQuestionId, setConditionQuestionId] = useState<string>(
     question.conditionQuestionId ?? ""
@@ -262,10 +263,10 @@ export default function QuestionForm({
           </span>
         </label>
 
-        <label htmlFor="isSensitive" className="flex items-start gap-2.5 text-sm text-[var(--text-primary)] cursor-pointer">
+        <label htmlFor={sensitiveId} className="flex items-start gap-2.5 text-sm text-[var(--text-primary)] cursor-pointer">
           <input
             type="checkbox"
-            id="isSensitive"
+            id={sensitiveId}
             checked={isSensitive}
             onChange={(e) => handleSensitiveChange(e.target.checked)}
             className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--brand)]"

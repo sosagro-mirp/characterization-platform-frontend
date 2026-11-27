@@ -283,7 +283,7 @@ export function CriteriaMatrix({
                         <button
                           type="button"
                           onClick={() => setOpen({ row: r.unit, criterion: c })}
-                          aria-label={`${c.name}, ${r.unit.name}: ${label(c, cell.effective)}${cell.override ? ", ajuste manual" : ""}${cell.incomplete ? ", incompleto" : ""}. Ver detalle`}
+                          aria-label={`${c.name}, ${r.unit.name}: ${label(c, cell.effective)}${cell.override ? (cell.override.stale ? ", ajuste manual desactualizado" : ", ajuste manual") : ""}${cell.incomplete ? ", incompleto" : ""}. Ver detalle`}
                           className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
                         >
                           <ResultChip
@@ -304,7 +304,7 @@ export function CriteriaMatrix({
         </table>
       </div>
       <p className="text-[11px] text-[var(--text-muted)]">
-        * ajuste manual (*! desactualizado) · ! incompleto: alguna condición sin
+        * ajuste manual · *~ ajuste desactualizado · ! incompleto: alguna condición sin
         información. En una exclusión, «Excluye» significa que la condición
         excluyente se cumple. Calculado: {new Date(matrix.computedAt).toLocaleString("es-CO")}.
       </p>

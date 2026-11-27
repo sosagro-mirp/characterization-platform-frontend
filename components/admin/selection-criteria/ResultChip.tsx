@@ -59,12 +59,10 @@ export function ResultChip({
     >
       <Icon className="size-3" aria-hidden="true" />
       {text}
-      {adjusted && (
-        <span aria-label={stale ? "ajuste manual desactualizado" : "ajuste manual"}>
-          {stale ? "*!" : "*"}
-        </span>
-      )}
-      {incomplete && !adjusted && <span aria-label="incompleto">!</span>}
+      {/* Marcas visibles para la vista; el lector de pantalla oye el texto. */}
+      {adjusted && <span aria-hidden="true">{stale ? "*~" : "*"}</span>}
+      {incomplete && <span aria-hidden="true">!</span>}
+      {marks.length > 0 && <span className="sr-only">, {marks.join(", ")}</span>}
     </span>
   );
 }

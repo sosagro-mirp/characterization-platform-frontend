@@ -59,8 +59,11 @@ export function CriterionCellDialog({
       .catch(() => setHistory([]));
   }, [farmId, criterion.criterionId]);
 
+  // Un ajuste desactualizado se puede reconfirmar con el mismo resultado y un
+  // motivo nuevo: así vuelve a quedar vigente.
   const unchanged =
-    (status === "auto" && !cell.override) || status === cell.override?.status;
+    (status === "auto" && !cell.override) ||
+    (status === cell.override?.status && !cell.override.stale);
   const label = (s: Parameters<typeof resultLabel>[1]) =>
     resultLabel(criterion.kind, s).text;
 
@@ -242,7 +245,7 @@ export function CriterionCellDialog({
             </button>
             {!conflict && (
               <button type="submit" disabled={saving || unchanged} className={primaryButton}>
-                {saving ? "Guardando…" : status === "auto" ? "Volver a automático" : "Guardar ajuste"}
+                {saving ? "Guardando…" : status === "auto" ? "Volver a automático" : status === cell.override?.status ? "Reconfirmar ajuste" : "Guardar ajuste"}
               </button>
             )}
           </div>
