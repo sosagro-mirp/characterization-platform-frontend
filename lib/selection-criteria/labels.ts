@@ -104,6 +104,8 @@ export const WARNING_LABEL: Record<string, string> = {
   instrumento_sin_alcance:
     "El instrumento no declara alcance: se evalúa a nivel de finca.",
   opcion_inexistente: "Alguna opción ya no existe y se ignora.",
+  opcion_archivada:
+    "Usa una opción archivada: se sigue evaluando; puedes quitarla en el editor.",
   unidad_distinta: "Respondida en otra unidad: sin información (no se convierte).",
   sin_unidad: "Respuesta sin unidad: sin información.",
   inferido: "Encuesta atribuida por inferencia (finca o cultivo).",

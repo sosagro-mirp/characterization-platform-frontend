@@ -94,7 +94,22 @@ export function fromView(c: CriterionView): EditorState {
         instrumentId: q.instrumentId,
         archived: q.archived,
         isSensitive: q.isSensitive,
-        options: q.questionOptions ?? [],
+        // Las opciones archivadas que el criterio ya usa se muestran marcadas,
+        // para que se puedan quitar (las vigentes vienen en `questionOptions`).
+        options: [
+          ...(q.questionOptions ?? []),
+          ...[...k.options, ...k.unitOptions]
+            .filter(
+              (o) =>
+                o.questionId === q.questionId &&
+                !(q.questionOptions ?? []).some((v) => v.optionId === o.optionId),
+            )
+            .map((o) => ({
+              optionId: o.optionId,
+              text: `${o.text} (archivada)`,
+              isOther: false,
+            })),
+        ],
       })),
       operator: k.operator,
       optionIds: k.optionIds,
