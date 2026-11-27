@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { SelectionCounter } from "@/components/admin/production-units/SelectionCounter";
 import { SelectionDialog } from "@/components/admin/production-units/SelectionDialog";
 import { ProductionUnitsTable } from "@/components/admin/production-units/ProductionUnitsTable";
+import { buildFilterLabel, listPart } from "@/lib/selection-criteria/filter-label";
 import { CriteriaMatrix } from "@/components/admin/selection-criteria/CriteriaMatrix";
 import type { CriteriaMatrix as CriteriaMatrixData } from "@/lib/selection-criteria/types";
 import { getCriteriaMatrix } from "@/services/selection-criteria.service";
@@ -530,6 +531,22 @@ export default function ProductionUnitsPage() {
                   units={filtered}
                   matrix={criteria}
                   baseFilters={{
+                    label: buildFilterLabel([
+                      departmentId &&
+                        `Departamento: ${options.departments.find(([id]) => id === departmentId)?.[1] ?? departmentId}`,
+                      townId &&
+                        `Municipio: ${options.towns.find(([id]) => id === townId)?.[1] ?? townId}`,
+                      cropId &&
+                        `Cultivo: ${options.crops.find(([id]) => id === cropId)?.[1] ?? cropId}`,
+                      instrumentId &&
+                        `Instrumento: ${data?.instruments.find((c) => c.instrumentId === instrumentId)?.code ?? instrumentId}`,
+                      listPart(
+                        "Decisión",
+                        selectionFilter.map((x) =>
+                          x === "none" ? NO_DECISION_LABEL : SELECTION_LABELS[x],
+                        ),
+                      ),
+                    ]),
                     departmentId,
                     townId,
                     cropId,

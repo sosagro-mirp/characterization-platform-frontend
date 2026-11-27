@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
+import { buildFilterLabel, listPart } from "@/lib/selection-criteria/filter-label";
 import { applyCriteriaFilters } from "@/lib/selection-criteria/filters";
 import {
   KIND_LABEL,
@@ -94,8 +95,25 @@ export function CriteriaMatrix({
     });
   }, [units, byFarm, criterionId, statuses, preselection, selection, withOverrides, incompleteOnly]);
 
+  const criterionName = matrix.criteria.find((c) => c.criterionId === criterionId)?.name;
+  const filterLabel = buildFilterLabel([
+    typeof baseFilters.label === "string" && baseFilters.label !== "Sin filtros"
+      ? baseFilters.label
+      : null,
+    criterionName && `Criterio: ${criterionName}`,
+    criterionName &&
+      listPart(
+        "Resultado",
+        statuses.map((s) => resultLabel("inclusion", s).text),
+      ),
+    listPart("Preselección", preselection.map((v) => VERDICT_LABEL[v])),
+    listPart("Selección", selection.map((v) => VERDICT_LABEL[v])),
+    withOverrides && "Con ajustes manuales",
+    incompleteOnly && "Incompletas",
+  ]);
   const filters = {
     ...baseFilters,
+    label: filterLabel,
     criteria: { criterionId, statuses, preselection, selection, withOverrides, incompleteOnly },
   };
 
