@@ -1,25 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  KIND_LABEL,
-  PHASE_LABEL,
-  WEIGHT_LABEL,
-} from "@/lib/selection-criteria/labels";
+  buildLookup,
+  diffSummaries,
+  summarizeDefinition,
+  type RevisionDefinition,
+} from "@/lib/selection-criteria/revision-summary";
 import type { CriterionView, RevisionView } from "@/lib/selection-criteria/types";
 import { getCriterionRevisions } from "@/services/selection-criteria.service";
 import { ModalShell } from "./ModalShell";
-
-interface Definition {
-  name?: string;
-  phase?: keyof typeof PHASE_LABEL;
-  kind?: keyof typeof KIND_LABEL;
-  weight?: keyof typeof WEIGHT_LABEL;
-  archived?: boolean;
-  departmentIds?: string[];
-  cropIds?: string[];
-  conditions?: unknown[];
-}
 
 /** Historial inalterable de versiones del criterio. */
 export function RevisionsDialog({
@@ -31,6 +21,7 @@ export function RevisionsDialog({
 }) {
   const [revisions, setRevisions] = useState<RevisionView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const lookup = useMemo(() => buildLookup(criterion), [criterion]);
 
   useEffect(() => {
     getCriterionRevisions(criterion.criterionId)
@@ -47,23 +38,42 @@ export function RevisionsDialog({
         <p className="text-xs text-[var(--text-muted)]">Cargando…</p>
       )}
       <ol className="space-y-2">
-        {revisions?.map((r) => {
-          const d = (r.definition ?? {}) as Definition;
+        {revisions?.map((r, i) => {
+          const d = (r.definition ?? {}) as RevisionDefinition;
+          const sum = summarizeDefinition(d, lookup);
+          const older = revisions[i + 1];
+          const changes = older
+            ? diffSummaries(
+                {
+                  ...summarizeDefinition((older.definition ?? {}) as RevisionDefinition, lookup),
+                  archived: !!(older.definition as RevisionDefinition | null)?.archived,
+                },
+                { ...sum, archived: !!d.archived },
+              )
+            : [];
           return (
             <li key={r.version} className="rounded-md border border-[var(--border)] px-3 py-2 text-xs">
               <p className="font-medium">
                 Versión {r.version}
                 {d.archived ? " · archivado" : ""}
               </p>
-              <p>
-                {d.name} · {d.phase ? PHASE_LABEL[d.phase] : ""} ·{" "}
-                {d.kind ? KIND_LABEL[d.kind] : ""} · {d.weight ? WEIGHT_LABEL[d.weight] : ""}
-              </p>
+              <p>{sum.header}</p>
               <p className="text-[var(--text-muted)]">
-                {d.conditions?.length ?? 0} condiciones ·{" "}
-                {d.departmentIds?.length ? `${d.departmentIds.length} departamentos` : "todos los departamentos"} ·{" "}
-                {d.cropIds?.length ? `${d.cropIds.length} cultivos` : "todos los cultivos"}
+                {sum.combination} · {sum.scope}
               </p>
+              <ul className="list-disc pl-4">
+                {sum.conditions.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+              {older && (
+                <p className="mt-1 font-medium">
+                  Cambios:{" "}
+                  <span className="font-normal">
+                    {changes.length ? changes.join(" · ") : "ninguno en la definición"}
+                  </span>
+                </p>
+              )}
               <p className="text-[var(--text-muted)]">
                 {r.userName} · {new Date(r.createdAt).toLocaleString("es-CO")}
               </p>
