@@ -18,6 +18,7 @@ export interface RevisionDefinition {
   weight?: keyof typeof WEIGHT_LABEL;
   combination?: keyof typeof COMBINATION_LABEL;
   archived?: boolean;
+  description?: string | null;
   departmentIds?: string[];
   cropIds?: string[];
   conditions?: {
@@ -25,6 +26,7 @@ export interface RevisionDefinition {
     operator?: string;
     optionIds?: string[];
     unitOptionIds?: string[];
+    quantifier?: "any" | "all";
     value?: number | null;
     valueTo?: number | null;
   }[];
@@ -32,6 +34,7 @@ export interface RevisionDefinition {
 
 export interface RevisionSummary {
   header: string;
+  description: string;
   combination: string;
   scope: string;
   conditions: string[];
@@ -70,11 +73,15 @@ function conditionLine(
   if (cond.optionIds?.length) {
     values = [...new Set(cond.optionIds.map(lk.option))].join(", ");
   } else if (cond.operator === "between") {
-    values = `${cond.value} y ${cond.valueTo}`;
+    values = `${cond.value ?? "(sin valor)"} y ${cond.valueTo ?? "(sin valor)"}`;
   } else if (cond.value !== null && cond.value !== undefined) {
     values = String(cond.value);
   }
-  return `${questions} — ${op}${values ? ` ${values}` : ""}`;
+  if (cond.unitOptionIds?.length) {
+    values += ` ${[...new Set(cond.unitOptionIds.map(lk.option))].join(", ")}`;
+  }
+  const scope = cond.quantifier === "all" ? " · todas las unidades" : "";
+  return `${questions} — ${op}${values ? ` ${values.trim()}` : ""}${scope}`;
 }
 
 export function summarizeDefinition(
@@ -96,6 +103,7 @@ export function summarizeDefinition(
     ]
       .filter(Boolean)
       .join(" · "),
+    description: (d.description ?? "").trim(),
     combination: d.combination ? COMBINATION_LABEL[d.combination] : "",
     scope: `${deps} · ${crops}`,
     conditions: (d.conditions ?? []).map((c) => conditionLine(c, lk)),
@@ -109,7 +117,13 @@ export function diffSummaries(
 ): string[] {
   const out: string[] = [];
   if (prev.header !== cur.header) out.push(`Datos: ${prev.header} → ${cur.header}`);
-  if (prev.combination !== cur.combination)
+  if (prev.description !== cur.description)
+    out.push(
+      cur.description
+        ? `Descripción: «${cur.description}»`
+        : "Descripción: se quitó",
+    );
+  if (prev.combination !== cur.combination && prev.combination && cur.combination)
     out.push(`Combinación: ${prev.combination} → ${cur.combination}`);
   if (prev.scope !== cur.scope) out.push(`Alcance: ${prev.scope} → ${cur.scope}`);
   const before = new Set(prev.conditions);

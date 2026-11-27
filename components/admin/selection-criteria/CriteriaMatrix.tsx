@@ -95,7 +95,8 @@ export function CriteriaMatrix({
     });
   }, [units, byFarm, criterionId, statuses, preselection, selection, withOverrides, incompleteOnly]);
 
-  const criterionName = matrix.criteria.find((c) => c.criterionId === criterionId)?.name;
+  const selectedCriterion = matrix.criteria.find((c) => c.criterionId === criterionId);
+  const criterionName = selectedCriterion?.name;
   const filterLabel = buildFilterLabel([
     typeof baseFilters.label === "string" && baseFilters.label !== "Sin filtros"
       ? baseFilters.label
@@ -104,7 +105,7 @@ export function CriteriaMatrix({
     criterionName &&
       listPart(
         "Resultado",
-        statuses.map((s) => resultLabel("inclusion", s).text),
+        statuses.map((s) => resultLabel(selectedCriterion?.kind ?? "inclusion", s).text),
       ),
     listPart("Preselección", preselection.map((v) => VERDICT_LABEL[v])),
     listPart("Selección", selection.map((v) => VERDICT_LABEL[v])),

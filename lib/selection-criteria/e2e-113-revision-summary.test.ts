@@ -81,4 +81,36 @@ describe("e2e-113 — resumen de versiones", () => {
     );
     expect(s.conditions[0]).toContain("(no disponible)");
   });
+
+  it("el cuantificador, las unidades y la descripción forman parte de la versión", () => {
+    const a = { ...summarizeDefinition(base, lk), archived: false };
+    const b = {
+      ...summarizeDefinition(
+        {
+          ...base,
+          description: "Nuevo texto",
+          conditions: [
+            { ...base.conditions![0], quantifier: "all" },
+            { ...base.conditions![1], unitOptionIds: ["o2"] },
+          ],
+        },
+        lk,
+      ),
+      archived: false,
+    };
+    expect(b.conditions[0]).toBe("¿Realiza fermentación? — es Sí · todas las unidades");
+    expect(b.conditions[1]).toBe("¿Realiza catación? — es alguna de Sí No");
+    const d = diffSummaries(a, b);
+    expect(d).toContain("Descripción: «Nuevo texto»");
+    expect(d).toContain("Condición nueva: ¿Realiza fermentación? — es Sí · todas las unidades");
+  });
+
+  it("un between incompleto no muestra «null»", () => {
+    const s = summarizeDefinition(
+      { ...base, conditions: [{ questionIds: ["q1"], operator: "between" }] },
+      lk,
+    );
+    expect(s.conditions[0]).not.toContain("null");
+    expect(s.conditions[0]).not.toContain("undefined");
+  });
 });

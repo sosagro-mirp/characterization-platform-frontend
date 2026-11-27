@@ -5,7 +5,7 @@ import { Download } from "lucide-react";
 import { SelectionCounter } from "@/components/admin/production-units/SelectionCounter";
 import { SelectionDialog } from "@/components/admin/production-units/SelectionDialog";
 import { ProductionUnitsTable } from "@/components/admin/production-units/ProductionUnitsTable";
-import { buildFilterLabel, listPart } from "@/lib/selection-criteria/filter-label";
+import { buildFilterLabel, columnFilterParts, listPart } from "@/lib/selection-criteria/filter-label";
 import { CriteriaMatrix } from "@/components/admin/selection-criteria/CriteriaMatrix";
 import type { CriteriaMatrix as CriteriaMatrixData } from "@/lib/selection-criteria/types";
 import { getCriteriaMatrix } from "@/services/selection-criteria.service";
@@ -539,7 +539,16 @@ export default function ProductionUnitsPage() {
                       cropId &&
                         `Cultivo: ${options.crops.find(([id]) => id === cropId)?.[1] ?? cropId}`,
                       instrumentId &&
-                        `Instrumento: ${data?.instruments.find((c) => c.instrumentId === instrumentId)?.code ?? instrumentId}`,
+                        `Instrumento: ${(() => {
+                          const col = data?.instruments.find((c) => c.instrumentId === instrumentId);
+                          return col?.code ?? col?.name ?? "seleccionado";
+                        })()}`,
+                      instrumentId &&
+                        listPart(
+                          "Estado de cobertura",
+                          statuses.map((x) => STATUS_LABELS[x]),
+                        ),
+                      ...columnFilterParts(columnFilters),
                       listPart(
                         "Decisión",
                         selectionFilter.map((x) =>

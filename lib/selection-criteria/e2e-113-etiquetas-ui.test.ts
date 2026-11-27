@@ -13,6 +13,12 @@ describe("e2e-113 — etiquetas de la interfaz", () => {
     );
   });
 
+  it("un código que es prefijo de otro no se confunde", () => {
+    expect(instrumentLabel("S4", "S4.1: Poscosecha Cacao")).toBe(
+      "S4 — S4.1: Poscosecha Cacao",
+    );
+  });
+
   it("antepone el código cuando el nombre no lo trae", () => {
     expect(instrumentLabel("TALLER", "Talleres de co-creación")).toBe(
       "TALLER — Talleres de co-creación",

@@ -62,10 +62,13 @@ export function RevisionsDialog({
                 {sum.combination} · {sum.scope}
               </p>
               <ul className="list-disc pl-4">
-                {sum.conditions.map((c) => (
-                  <li key={c}>{c}</li>
+                {sum.conditions.map((c, n) => (
+                  <li key={`${n}-${c}`}>{c}</li>
                 ))}
               </ul>
+              {sum.description && (
+                <p className="text-[var(--text-muted)]">{sum.description}</p>
+              )}
               {older && (
                 <p className="mt-1 font-medium">
                   Cambios:{" "}

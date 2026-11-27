@@ -33,6 +33,8 @@ export default function SelectionCriteriaPage() {
   const [criteria, setCriteria] = useState<CriterionView[] | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Aviso de catálogos aparte: la recarga de la lista no debe borrarlo.
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [editing, setEditing] = useState<CriterionView | "new" | null>(null);
   const [history, setHistory] = useState<CriterionView | null>(null);
@@ -62,12 +64,12 @@ export default function SelectionCriteriaPage() {
         setCatalog((c) => ({ ...c, departments: byName(departments) })),
       )
       .catch(() =>
-        setError("No se pudo cargar la lista de departamentos para el ámbito."),
+        setCatalogError("No se pudo cargar la lista de departamentos para el ámbito."),
       );
     listCrops()
       .then((crops) => setCatalog((c) => ({ ...c, crops: byName(crops) })))
       .catch(() =>
-        setError("No se pudo cargar la lista de cultivos para el ámbito."),
+        setCatalogError("No se pudo cargar la lista de cultivos para el ámbito."),
       );
   }, []);
 
@@ -157,6 +159,11 @@ export default function SelectionCriteriaPage() {
       {error && (
         <p className="rounded-lg bg-[var(--danger-bg)] px-3 py-2 text-sm text-[var(--danger-fg)]">
           {error}
+        </p>
+      )}
+      {catalogError && (
+        <p role="alert" className="rounded-lg bg-[var(--danger-bg)] px-3 py-2 text-sm text-[var(--danger-fg)]">
+          {catalogError}
         </p>
       )}
       {!criteria && !error && <p className="text-sm text-[var(--text-muted)]">Cargando…</p>}

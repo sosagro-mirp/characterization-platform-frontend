@@ -11,3 +11,18 @@ export function buildFilterLabel(parts: LabelPart[]): string {
 /** «Campo: a, b», o nada si la lista está vacía. */
 export const listPart = (field: string, values: string[]): LabelPart =>
   values.length ? `${field}: ${values.join(", ")}` : null;
+
+const COLUMN_LABEL: Record<string, string> = {
+  name: "Finca",
+  department: "Departamento",
+  town: "Municipio",
+  crops: "Cultivos",
+  farmers: "Productores",
+};
+
+/** Filtros de texto por columna de la tabla de cobertura, solo los que tienen texto. */
+export function columnFilterParts(columns: Record<string, string>): LabelPart[] {
+  return Object.entries(columns)
+    .filter(([key, value]) => key in COLUMN_LABEL && value.trim() !== "")
+    .map(([key, value]) => `${COLUMN_LABEL[key]} contiene «${value.trim()}»`);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFilterLabel, listPart } from "./filter-label";
+import { buildFilterLabel, columnFilterParts, listPart } from "./filter-label";
 
 describe("e2e-113 — texto de filtros del Excel", () => {
   it("une solo los filtros activos", () => {
@@ -16,5 +16,11 @@ describe("e2e-113 — texto de filtros del Excel", () => {
 
   it("sin filtros lo dice", () => {
     expect(buildFilterLabel([null, undefined, false])).toBe("Sin filtros");
+  });
+
+  it("incluye los filtros de texto por columna, solo los activos", () => {
+    expect(
+      buildFilterLabel(columnFilterParts({ name: " Spec ", town: "", crops: "Café", ajeno: "x" })),
+    ).toBe("Finca contiene «Spec» · Cultivos contiene «Café»");
   });
 });
