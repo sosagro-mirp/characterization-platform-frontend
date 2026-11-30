@@ -261,7 +261,7 @@ export function CriteriaMatrix({
                   title={`${PHASE_LABEL[c.phase]} · ${KIND_LABEL[c.kind]} · ${WEIGHT_LABEL[c.weight]}`}
                 >
                   <span className="block w-40 break-words">{c.name}</span>
-                  <span className="block font-normal text-[10px]">
+                  <span className="block w-40 font-normal text-[10px]">
                     {PHASE_LABEL[c.phase]} · {KIND_LABEL[c.kind]} · {WEIGHT_LABEL[c.weight]}
                   </span>
                 </th>

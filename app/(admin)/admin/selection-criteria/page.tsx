@@ -185,7 +185,7 @@ export default function SelectionCriteriaPage() {
                     key={c.criterionId}
                     className={`rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 ${c.archived ? "opacity-70" : ""}`}
                   >
-                    <div className="flex flex-col items-start gap-2 md:flex-row md:justify-between">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1 space-y-0.5 break-words">
                         <p className="text-sm font-medium">
                           {c.name}

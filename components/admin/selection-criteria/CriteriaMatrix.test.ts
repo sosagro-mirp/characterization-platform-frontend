@@ -16,7 +16,7 @@ describe("CriteriaMatrix", () => {
   it("la cabecera muestra el nombre completo del criterio, sin truncar", () => {
     const matrix = {
       criteria: [
-        { criterionId: "c1", name: NAME, phase: "preselection", kind: "inclusion", weight: "required" },
+        { criterionId: "c1", name: NAME, phase: "preselection", kind: "inclusion", weight: "mandatory" },
       ],
       rows: [],
       computedAt: "2026-11-30T00:00:00.000Z",
@@ -32,7 +32,10 @@ describe("CriteriaMatrix", () => {
     );
     const head = html.slice(html.indexOf("<thead"), html.indexOf("</thead>"));
     expect(head).toContain(NAME);
-    expect(head).not.toMatch(/truncate|line-clamp|max-w-40/);
+    expect(head).not.toMatch(/truncate|line-clamp|text-ellipsis|overflow-hidden|whitespace-nowrap/);
+    // Las dos líneas del criterio fijan el ancho: si no, la etiqueta ensancha la columna.
+    const header = head.slice(head.lastIndexOf("<th "));
+    expect(header.match(/class="block w-40 /g)).toHaveLength(2);
   });
 });
 
@@ -40,7 +43,7 @@ describe("lista de criterios", () => {
   it("los botones comparten posición en todas las tarjetas", () => {
     const source = readFileSync("app/(admin)/admin/selection-criteria/page.tsx", "utf8");
     const card = source.slice(source.indexOf("g.items.map((c, index)"));
-    expect(card).not.toContain("flex-wrap items-start justify-between");
+    expect(card).not.toMatch(/flex-wrap/);
     expect(card).toContain("min-w-0 flex-1");
     expect(card).toContain("flex shrink-0 gap-1.5");
   });
