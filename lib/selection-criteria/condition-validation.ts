@@ -92,7 +92,7 @@ export function validateCondition(
     if (type === "numeric_with_unit") {
       const units = condition.unitOptionIds ?? [];
       if (units.length === 0) {
-        errors.push("Elige la unidad (no se convierten unidades).");
+        errors.push("Elige la unidad aceptada.");
       } else if (units.some((u) => !own.has(u))) {
         errors.push("Alguna unidad no pertenece a las preguntas elegidas.");
       }

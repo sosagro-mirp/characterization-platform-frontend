@@ -259,7 +259,7 @@ export function ConditionEditor({
           {type === "numeric_with_unit" && (
             <fieldset className="sm:col-span-2">
               <legend className="text-xs font-medium">
-                Unidad aceptada (otra unidad queda sin información; no se convierte)
+                Unidad aceptada (una respuesta en otra unidad de la misma dimensión se convierte a esta)
               </legend>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 {groups.map((g) => (
