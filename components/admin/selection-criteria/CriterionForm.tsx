@@ -257,7 +257,7 @@ export function CriterionForm({
             (v) => state.kind === "exclusion" && v === "desirable",
           )}
         </div>
-        <fieldset aria-describedby={`${id}-combination-help`}>
+        <fieldset aria-describedby={`${id}-combination-help${modeWarning ? ` ${id}-combination-warning` : ""}`}>
           <legend className="text-xs font-medium">Combinar condiciones</legend>
           {(Object.keys(COMBINATION_LABEL) as EditorState["combination"][]).map((v) => (
             <label key={v} className="mr-3 inline-flex items-center gap-1.5 text-xs">
@@ -277,7 +277,7 @@ export function CriterionForm({
               " Puedes reordenar las condiciones con Subir y Bajar."}
           </p>
           {modeWarning && (
-            <p role="note" className="mt-1 text-[11px] text-[var(--warning-fg)]">
+            <p id={`${id}-combination-warning`} role="status" className="mt-1 text-[11px] text-[var(--warning-fg)]">
               {modeWarning}
             </p>
           )}
