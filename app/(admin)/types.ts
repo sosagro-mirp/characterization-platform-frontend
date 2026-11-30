@@ -53,6 +53,8 @@ export interface QuestionDetail {
   text: string;
   isRequired: boolean;
   isSelectionCriteria: boolean;
+  /** Spec 113 — dato sensible: el MCP solo da conteos de sus criterios. */
+  isSensitive?: boolean;
   isKeyQuestion: boolean;
   order: number;
   type: TypeOfQuestionSummary;
@@ -91,6 +93,7 @@ export interface UpdateQuestionRequest {
   typeId?: string;
   isRequired?: boolean;
   isSelectionCriteria?: boolean;
+  isSensitive?: boolean;
   isKeyQuestion?: boolean;
   order?: number;
   conditionQuestionId?: string | null;
