@@ -257,11 +257,11 @@ export function CriteriaMatrix({
                 <th
                   key={c.criterionId}
                   scope="col"
-                  className="max-w-40 border-b border-[var(--border)] px-3 py-2.5 text-left normal-case"
+                  className="border-b border-[var(--border)] px-3 py-2.5 text-left normal-case"
                   title={`${PHASE_LABEL[c.phase]} · ${KIND_LABEL[c.kind]} · ${WEIGHT_LABEL[c.weight]}`}
                 >
-                  <span className="block truncate">{c.name}</span>
-                  <span className="block font-normal text-[10px]">
+                  <span className="block w-40 break-words">{c.name}</span>
+                  <span className="block w-40 font-normal text-[10px]">
                     {PHASE_LABEL[c.phase]} · {KIND_LABEL[c.kind]} · {WEIGHT_LABEL[c.weight]}
                   </span>
                 </th>

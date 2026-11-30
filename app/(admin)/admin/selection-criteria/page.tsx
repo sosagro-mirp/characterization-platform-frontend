@@ -185,8 +185,8 @@ export default function SelectionCriteriaPage() {
                     key={c.criterionId}
                     className={`rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 ${c.archived ? "opacity-70" : ""}`}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="space-y-0.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1 space-y-0.5 break-words">
                         <p className="text-sm font-medium">
                           {c.name}
                           {c.archived && (
@@ -222,7 +222,7 @@ export default function SelectionCriteriaPage() {
                           </p>
                         )}
                       </div>
-                      <div className="flex gap-1.5">
+                      <div className="flex shrink-0 gap-1.5">
                         <button
                           type="button"
                           onClick={() => void move(g.items, index, -1)}
