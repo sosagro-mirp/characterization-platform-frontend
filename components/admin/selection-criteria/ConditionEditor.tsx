@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Trash2, X } from "lucide-react";
 import {
   NUMERIC_OPERATORS,
   OPTION_OPERATORS,
@@ -27,12 +27,22 @@ export function ConditionEditor({
   errors,
   onChange,
   onRemove,
+  onMove,
+  isFirst,
+  isLast,
+  moveRef,
 }: {
   index: number;
   condition: EditorCondition;
   errors: string[];
   onChange: (c: EditorCondition) => void;
   onRemove?: () => void;
+  /** Spec 114: sube (-1) o baja (1) la condición; el orden importa en «primera con información». */
+  onMove?: (delta: -1 | 1) => void;
+  isFirst?: boolean;
+  isLast?: boolean;
+  /** Para devolver el foco al botón correcto tras mover. */
+  moveRef?: (dir: -1 | 1, el: HTMLButtonElement | null) => void;
 }) {
   const id = useId();
   const type = condition.questions[0]?.typeName ?? null;
@@ -81,15 +91,41 @@ export function ConditionEditor({
       aria-describedby={errors.length ? errorId : undefined}
     >
       <legend className="px-1 text-xs font-semibold">Condición {index + 1}</legend>
-      {onRemove && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={onRemove}
-            className="flex items-center gap-1 text-[11px] text-[var(--danger-fg)] hover:underline"
-          >
-            <Trash2 className="size-3" aria-hidden="true" /> Quitar condición
-          </button>
+      {(onRemove || onMove) && (
+        <div className="flex items-center justify-end gap-3">
+          {onMove && (
+            <>
+              <button
+                type="button"
+                ref={(el) => moveRef?.(-1, el)}
+                onClick={() => onMove(-1)}
+                disabled={isFirst}
+                aria-label={`Subir la condición ${index + 1}`}
+                className="flex items-center gap-1 text-[11px] hover:underline disabled:opacity-40 disabled:no-underline"
+              >
+                <ArrowUp className="size-3" aria-hidden="true" /> Subir
+              </button>
+              <button
+                type="button"
+                ref={(el) => moveRef?.(1, el)}
+                onClick={() => onMove(1)}
+                disabled={isLast}
+                aria-label={`Bajar la condición ${index + 1}`}
+                className="flex items-center gap-1 text-[11px] hover:underline disabled:opacity-40 disabled:no-underline"
+              >
+                <ArrowDown className="size-3" aria-hidden="true" /> Bajar
+              </button>
+            </>
+          )}
+          {onRemove && (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="flex items-center gap-1 text-[11px] text-[var(--danger-fg)] hover:underline"
+            >
+              <Trash2 className="size-3" aria-hidden="true" /> Quitar condición
+            </button>
+          )}
         </div>
       )}
 
@@ -223,7 +259,7 @@ export function ConditionEditor({
           {type === "numeric_with_unit" && (
             <fieldset className="sm:col-span-2">
               <legend className="text-xs font-medium">
-                Unidad aceptada (otra unidad queda sin información; no se convierte)
+                Unidad aceptada (una respuesta en otra unidad de la misma dimensión se convierte a esta)
               </legend>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 {groups.map((g) => (

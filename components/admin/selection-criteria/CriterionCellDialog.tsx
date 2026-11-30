@@ -176,7 +176,7 @@ export function CriterionCellDialog({
                             <td className="py-1 pr-2">{u.value ?? "—"}</td>
                             <td className="py-1 pr-2 text-[var(--text-muted)]">
                               {u.surveyId
-                                ? `${u.surveyId.slice(0, 8)} · ${new Date(u.surveyDate!).toLocaleDateString("es-CO")}${u.inferred ? " (inferida)" : ""}`
+                                ? `${u.surveyId.slice(0, 8)} · ${new Date(u.surveyDate!).toLocaleDateString("es-CO")}${u.inferred ? " (inferida)" : ""}${u.sameVisit ? " (misma visita)" : ""}`
                                 : "Ninguna contable"}
                             </td>
                             <td className="py-1">
