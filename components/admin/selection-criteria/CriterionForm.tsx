@@ -1,13 +1,16 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { ApiError } from "@/lib/apiClient";
+import { moveCondition } from "@/lib/selection-criteria/condition-order";
 import {
+  combinationWarning,
   validateCondition,
   validateCriterion,
 } from "@/lib/selection-criteria/condition-validation";
 import {
+  COMBINATION_HELP,
   COMBINATION_LABEL,
   KIND_LABEL,
   PHASE_LABEL,
@@ -63,6 +66,35 @@ export function CriterionForm({
   const [conflict, setConflict] = useState(false);
 
   const set = (patch: Partial<EditorState>) => setState((s) => ({ ...s, ...patch }));
+
+  // Spec 114 — reordenar condiciones con teclado. Tras mover, el foco sigue a la
+  // condición; en un extremo pasa al botón opuesto (el pulsado queda deshabilitado).
+  const moveButtons = useRef(
+    new Map<string, Partial<Record<-1 | 1, HTMLButtonElement | null>>>(),
+  );
+  const pendingFocus = useRef<{ key: string; dir: -1 | 1 } | null>(null);
+  const [moveStatus, setMoveStatus] = useState("");
+  const moveAt = (index: number, delta: -1 | 1) => {
+    const moved = state.conditions[index];
+    const target = index + delta;
+    if (!moved || target < 0 || target >= state.conditions.length) return;
+    const atEdge = target === 0 || target === state.conditions.length - 1;
+    pendingFocus.current = {
+      key: moved.key,
+      dir: atEdge ? ((delta * -1) as -1 | 1) : delta,
+    };
+    set({ conditions: moveCondition(state.conditions, index, delta) });
+    setMoveStatus(
+      `Condición movida a la posición ${target + 1} de ${state.conditions.length}.`,
+    );
+  };
+  useEffect(() => {
+    const p = pendingFocus.current;
+    if (!p) return;
+    pendingFocus.current = null;
+    moveButtons.current.get(p.key)?.[p.dir]?.focus();
+  }, [state.conditions]);
+  const modeWarning = combinationWarning(state.kind, state.combination);
 
   const conditionErrors = state.conditions.map((c) =>
     validateCondition(
@@ -224,8 +256,32 @@ export function CriterionForm({
             "Peso",
             (v) => state.kind === "exclusion" && v === "desirable",
           )}
-          {radios("combination", COMBINATION_LABEL, "Combinar condiciones")}
         </div>
+        <fieldset aria-describedby={`${id}-combination-help`}>
+          <legend className="text-xs font-medium">Combinar condiciones</legend>
+          {(Object.keys(COMBINATION_LABEL) as EditorState["combination"][]).map((v) => (
+            <label key={v} className="mr-3 inline-flex items-center gap-1.5 text-xs">
+              <input
+                type="radio"
+                name={`${id}-combination`}
+                checked={state.combination === v}
+                onChange={() => set({ combination: v })}
+                className="accent-[var(--brand)]"
+              />
+              {COMBINATION_LABEL[v]}
+            </label>
+          ))}
+          <p id={`${id}-combination-help`} className="mt-1 text-[11px] text-[var(--text-muted)]">
+            {COMBINATION_HELP[state.combination]}
+            {state.combination === "fallback" &&
+              " Puedes reordenar las condiciones con Subir y Bajar."}
+          </p>
+          {modeWarning && (
+            <p role="note" className="mt-1 text-[11px] text-[var(--warning-fg)]">
+              {modeWarning}
+            </p>
+          )}
+        </fieldset>
         {state.kind === "exclusion" && (
           <p className="text-[11px] text-[var(--text-muted)]">
             Exclusión: describe la condición que excluye. Si se cumple, la finca
@@ -267,6 +323,9 @@ export function CriterionForm({
         </div>
 
         <div className="space-y-3">
+          <p role="status" className="sr-only">
+            {moveStatus}
+          </p>
           {state.conditions.map((c, i) => (
             <ConditionEditor
               key={c.key}
@@ -278,6 +337,14 @@ export function CriterionForm({
                   conditions: state.conditions.map((x) => (x.key === c.key ? next : x)),
                 })
               }
+              isFirst={i === 0}
+              isLast={i === state.conditions.length - 1}
+              onMove={state.conditions.length > 1 ? (d) => moveAt(i, d) : undefined}
+              moveRef={(dir, el) => {
+                const cur = moveButtons.current.get(c.key) ?? {};
+                cur[dir] = el;
+                moveButtons.current.set(c.key, cur);
+              }}
               onRemove={
                 state.conditions.length > 1
                   ? () =>
