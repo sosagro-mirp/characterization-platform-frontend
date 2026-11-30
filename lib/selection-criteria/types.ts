@@ -1,0 +1,215 @@
+// Spec 113 — contrato de `/api/selection-criteria`.
+
+export type CriterionStatus =
+  | "cumple"
+  | "parcial"
+  | "no_cumple"
+  | "sin_informacion"
+  | "no_aplica";
+export type ConditionResult = Exclude<CriterionStatus, "parcial">;
+export type CriterionPhase = "preselection" | "selection";
+export type CriterionKind = "inclusion" | "exclusion";
+export type CriterionWeight = "mandatory" | "desirable";
+export type Combination = "all" | "any";
+export type Quantifier = "any" | "all";
+export type PhaseVerdict =
+  | "excluida"
+  | "no_cumple_obligatorios"
+  | "incompleta"
+  | "cumple_obligatorios"
+  | "sin_criterios";
+export type OverrideStatus = Exclude<CriterionStatus, "sin_informacion">;
+
+export interface QuestionRef {
+  questionId: string;
+  text: string;
+  typeName: string;
+  sectionName: string | null;
+  instrumentId: string;
+  instrumentName: string;
+  instrumentCode: string | null;
+  scopeLevel: "farmer" | "farm" | "farm_crop" | null;
+  instrumentCropIds: string[];
+  coverageGroup: string | null;
+  archived: boolean;
+  isSensitive: boolean;
+  isSelectionCriteria: boolean;
+  sectionId: string;
+  questionOptions: { optionId: string; text: string; isOther: boolean }[];
+}
+
+export interface OptionRef {
+  optionId: string;
+  text: string;
+  questionId: string;
+}
+
+export interface ConditionView {
+  conditionId: string;
+  operator: string;
+  optionIds: string[];
+  unitOptionIds: string[];
+  value: number | null;
+  valueTo: number | null;
+  quantifier: Quantifier;
+  sortOrder: number;
+  questionType: string;
+  questions: QuestionRef[];
+  options: OptionRef[];
+  unitOptions: OptionRef[];
+  warnings: string[];
+}
+
+export interface CriterionView {
+  criterionId: string;
+  name: string;
+  description: string | null;
+  phase: CriterionPhase;
+  kind: CriterionKind;
+  weight: CriterionWeight;
+  combination: Combination;
+  sortOrder: number;
+  /** Control de edición; sube también al archivar o restaurar. */
+  version: number;
+  /** Versión de la definición: contra ella se marca un ajuste desactualizado. */
+  definitionVersion: number;
+  archived: boolean;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  departmentIds: string[];
+  departments: { departmentId: string; name: string }[];
+  cropIds: string[];
+  crops: { cropId: string; name: string }[];
+  isSensitive: boolean;
+  warnings: string[];
+  conditions: ConditionView[];
+}
+
+export interface ConditionInput {
+  questionIds: string[];
+  operator: string;
+  optionIds?: string[];
+  unitOptionIds?: string[];
+  value?: number | null;
+  valueTo?: number | null;
+  quantifier: Quantifier;
+}
+
+export interface CriterionInput {
+  name: string;
+  description?: string | null;
+  phase: CriterionPhase;
+  kind: CriterionKind;
+  weight: CriterionWeight;
+  combination: Combination;
+  departmentIds: string[];
+  cropIds: string[];
+  conditions: ConditionInput[];
+}
+
+export interface RevisionView {
+  version: number;
+  definition: unknown;
+  userName: string;
+  createdAt: string;
+}
+
+export interface UnitDetail {
+  unitType: "farmer" | "farm" | "farm_crop";
+  unitId: string;
+  label: string;
+  surveyId: string | null;
+  surveyDate: string | null;
+  value: string | null;
+  result: Exclude<ConditionResult, "no_aplica">;
+  inferred?: boolean;
+}
+
+export interface ConditionDetail {
+  conditionId: string;
+  result: ConditionResult;
+  warnings: string[];
+  surveyIds: string[];
+  units: UnitDetail[];
+}
+
+export interface OverrideView {
+  status: OverrideStatus;
+  reason: string;
+  version: number;
+  autoStatusAtOverride: CriterionStatus;
+  criterionVersion: number;
+  stale: boolean;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface MatrixCell {
+  auto: CriterionStatus;
+  override: OverrideView | null;
+  effective: CriterionStatus;
+  incomplete: boolean;
+  warnings: string[];
+  conditions: ConditionDetail[];
+}
+
+export interface PhaseSummary {
+  verdict: PhaseVerdict;
+  mandatoryMet: number;
+  mandatoryTotal: number;
+  desirableScore: number;
+  desirableMax: number;
+  excludedBy: string[];
+  failedCriteria: string[];
+  pendingCriteria: string[];
+}
+
+export interface CriteriaRow {
+  farmId: string;
+  results: Record<string, MatrixCell>;
+  summary: { preselection: PhaseSummary; selection: PhaseSummary };
+}
+
+export interface CriteriaMatrix {
+  criteria: CriterionView[];
+  rows: CriteriaRow[];
+  computedAt: string;
+}
+
+export interface OverrideEvent {
+  criterionId: string;
+  criterionName: string;
+  fromStatus: OverrideStatus | null;
+  toStatus: OverrideStatus | null;
+  reason: string;
+  autoStatus: CriterionStatus;
+  criterionVersion: number;
+  userName: string;
+  createdAt: string;
+}
+
+/** Resumen guardado en cada decisión del 99 (`criteria_snapshot`). */
+export interface CriteriaSnapshot {
+  computedAt: string;
+  criteria: {
+    criterionId: string;
+    name: string;
+    version: number;
+    phase: CriterionPhase;
+    kind: CriterionKind;
+    weight: CriterionWeight;
+    auto: CriterionStatus;
+    override: { status: OverrideStatus; stale: boolean } | null;
+    effective: CriterionStatus;
+  }[];
+  summary: { preselection: PhaseSummary; selection: PhaseSummary };
+}
+
+export interface CriteriaFilters {
+  criterion?: { criterionId: string; statuses: CriterionStatus[] } | null;
+  preselection?: PhaseVerdict[];
+  selection?: PhaseVerdict[];
+  withOverrides?: boolean;
+  incompleteOnly?: boolean;
+}

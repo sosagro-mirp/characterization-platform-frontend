@@ -5,11 +5,19 @@ import { Download } from "lucide-react";
 import { SelectionCounter } from "@/components/admin/production-units/SelectionCounter";
 import { SelectionDialog } from "@/components/admin/production-units/SelectionDialog";
 import { ProductionUnitsTable } from "@/components/admin/production-units/ProductionUnitsTable";
+import { buildFilterLabel, columnFilterParts, listPart } from "@/lib/selection-criteria/filter-label";
+import { CriteriaMatrix } from "@/components/admin/selection-criteria/CriteriaMatrix";
+import type { CriteriaMatrix as CriteriaMatrixData } from "@/lib/selection-criteria/types";
+import { getCriteriaMatrix } from "@/services/selection-criteria.service";
 import { STATUS_LABELS } from "@/components/common/StatusChip";
 import {
   applyUnitFilters,
   exportFileName,
 } from "@/lib/production-units/filters";
+import {
+  formatProgress,
+  summarizeProgress,
+} from "@/lib/production-units/progress";
 import {
   NO_DECISION_LABEL,
   SELECTION_LABELS,
@@ -62,6 +70,12 @@ export default function ProductionUnitsPage() {
   >([]);
   const [summary, setSummary] = useState<SelectionSummary | null>(null);
   const [deciding, setDeciding] = useState<UnitRow | null>(null);
+  // Spec 113 — pestaña «Criterios».
+  const [tab, setTab] = useState<"coverage" | "criteria">("coverage");
+  const [criteria, setCriteria] = useState<CriteriaMatrixData | null>(null);
+  const [criteriaError, setCriteriaError] = useState<string | null>(null);
+  // «Limpiar filtros» también reinicia los filtros propios de la matriz.
+  const [criteriaResetKey, setCriteriaResetKey] = useState(0);
 
   const load = () => {
     getProductionUnits()
@@ -76,6 +90,16 @@ export default function ProductionUnitsPage() {
     getSelectionSummary()
       .then(setSummary)
       .catch(() => setSummary(null));
+    getCriteriaMatrix()
+      .then((m) => {
+        setCriteria(m);
+        setCriteriaError(null);
+      })
+      .catch((err) =>
+        setCriteriaError(
+          err instanceof Error ? err.message : "No se pudieron cargar los criterios.",
+        ),
+      );
   };
 
   useEffect(load, []);
@@ -159,6 +183,17 @@ export default function ProductionUnitsPage() {
     ],
   );
 
+  // Spec 112 — el avance sigue a los filtros; el cultivo filtrado recorta farm_crop.
+  const progress = useMemo(
+    () =>
+      summarizeProgress(
+        filtered,
+        (data?.instruments ?? []).map((c) => c.instrumentId),
+        { cropIds: cropId ? [cropId] : [] },
+      ),
+    [filtered, data, cropId],
+  );
+
   const toggleStatus = (status: CoverageStatus) =>
     setStatuses((current) =>
       current.includes(status)
@@ -184,6 +219,7 @@ export default function ProductionUnitsPage() {
           columns: columnFilters,
           selection: selectionFilter,
         },
+        cropId ? [cropId] : [],
       );
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -211,6 +247,7 @@ export default function ProductionUnitsPage() {
     setStatuses([]);
     setColumnFilters({});
     setSelectionFilter([]);
+    setCriteriaResetKey((k) => k + 1);
   };
 
   return (
@@ -224,6 +261,27 @@ export default function ProductionUnitsPage() {
             ? `${filtered.length} de ${data.summary.farms} fincas · ${data.summary.totalSurveys} encuestas`
             : "Cobertura de instrumentos por finca, según el alcance de cada uno."}
         </p>
+        {data && (
+          <p
+            className="mt-1 flex items-center gap-2 text-sm text-[var(--text-primary)]"
+            data-testid="global-progress"
+          >
+            <span className="font-medium">Avance global:</span>
+            <progress
+              max={1}
+              value={progress.global.percent ?? 0}
+              hidden={progress.global.percent === null}
+              aria-label={`Avance global ${formatProgress(progress.global)}`}
+              className="h-2 w-32 accent-[var(--brand)]"
+            />
+            <span className="tabular-nums">
+              {formatProgress(progress.global)}
+            </span>
+            <span className="text-xs text-[var(--text-muted)]">
+              encuestas realizadas / posibles de lo filtrado
+            </span>
+          </p>
+        )}
       </div>
 
       {error && (
@@ -374,6 +432,7 @@ export default function ProductionUnitsPage() {
             >
               Limpiar filtros
             </button>
+            {tab === "coverage" && (
             <button
               type="button"
               onClick={() => void handleExport()}
@@ -385,6 +444,7 @@ export default function ProductionUnitsPage() {
                 ? "Generando…"
                 : `Exportar a Excel (${filtered.length})`}
             </button>
+            )}
             <button
               type="button"
               onClick={() => void handleExportSelection()}
@@ -408,6 +468,111 @@ export default function ProductionUnitsPage() {
             </p>
           )}
 
+          <div
+            role="tablist"
+            aria-label="Vista"
+            className="flex gap-1 border-b border-[var(--border)]"
+            // Patrón ARIA de pestañas: flechas, Inicio y Fin mueven y activan.
+            onKeyDown={(e) => {
+              const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+              if (!keys.includes(e.key)) return;
+              e.preventDefault();
+              const order = ["coverage", "criteria"] as const;
+              const i = order.indexOf(tab);
+              const next =
+                e.key === "Home"
+                  ? order[0]
+                  : e.key === "End"
+                    ? order[order.length - 1]
+                    : order[(i + (e.key === "ArrowRight" ? 1 : -1) + order.length) % order.length];
+              setTab(next);
+              document.getElementById(`tab-${next}`)?.focus();
+            }}
+          >
+            {(
+              [
+                ["coverage", "Cobertura"],
+                ["criteria", "Criterios"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                id={`tab-${key}`}
+                aria-selected={tab === key}
+                tabIndex={tab === key ? 0 : -1}
+                aria-controls={`panel-${key}`}
+                onClick={() => setTab(key)}
+                className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
+                  tab === key
+                    ? "border-brand text-brand"
+                    : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {tab === "criteria" && (
+            <div role="tabpanel" id="panel-criteria" aria-labelledby="tab-criteria">
+              {criteriaError && (
+                <p className="rounded-lg bg-[var(--danger-bg)] px-3 py-2 text-sm text-[var(--danger-fg)]">
+                  {criteriaError}
+                </p>
+              )}
+              {!criteria && !criteriaError && (
+                <p className="text-sm text-[var(--text-muted)]">Cargando…</p>
+              )}
+              {criteria && (
+                <CriteriaMatrix
+                  key={criteriaResetKey}
+                  units={filtered}
+                  matrix={criteria}
+                  baseFilters={{
+                    label: buildFilterLabel([
+                      departmentId &&
+                        `Departamento: ${options.departments.find(([id]) => id === departmentId)?.[1] ?? departmentId}`,
+                      townId &&
+                        `Municipio: ${options.towns.find(([id]) => id === townId)?.[1] ?? townId}`,
+                      cropId &&
+                        `Cultivo: ${options.crops.find(([id]) => id === cropId)?.[1] ?? cropId}`,
+                      instrumentId &&
+                        `Instrumento: ${(() => {
+                          const col = data?.instruments.find((c) => c.instrumentId === instrumentId);
+                          return col?.code ?? col?.name ?? "seleccionado";
+                        })()}`,
+                      instrumentId &&
+                        listPart(
+                          "Estado de cobertura",
+                          statuses.map((x) => STATUS_LABELS[x]),
+                        ),
+                      ...columnFilterParts(columnFilters),
+                      listPart(
+                        "Decisión",
+                        selectionFilter.map((x) =>
+                          x === "none" ? NO_DECISION_LABEL : SELECTION_LABELS[x],
+                        ),
+                      ),
+                    ]),
+                    departmentId,
+                    townId,
+                    cropId,
+                    instrumentId,
+                    statuses,
+                    columns: columnFilters,
+                    selection: selectionFilter,
+                  }}
+                  onReload={load}
+                  onDownload={downloadBlob}
+                />
+              )}
+            </div>
+          )}
+
+          {tab === "coverage" && (
+          <div role="tabpanel" id="panel-coverage" aria-labelledby="tab-coverage" className="space-y-6">
           {/* La tabla debe renderizarse siempre: sus encabezados alojan los
               inputs de filtro y, si se desmonta con 0 resultados, el usuario
               no puede editarlos. El mensaje vacío vive dentro de la tabla. */}
@@ -419,6 +584,7 @@ export default function ProductionUnitsPage() {
               setColumnFilters((current) => ({ ...current, [key]: value }))
             }
             onDecide={setDeciding}
+            progress={progress}
           />
 
           <p className="text-[11px] text-[var(--text-muted)]">
@@ -480,6 +646,8 @@ export default function ProductionUnitsPage() {
               </div>
             )}
           </section>
+          </div>
+          )}
         </>
       )}
       {deciding && data && (
@@ -487,6 +655,7 @@ export default function ProductionUnitsPage() {
           key={deciding.farmId}
           row={deciding}
           columns={data.instruments}
+          criteria={criteria}
           onClose={() => setDeciding(null)}
           onSaved={() => {
             setDeciding(null);

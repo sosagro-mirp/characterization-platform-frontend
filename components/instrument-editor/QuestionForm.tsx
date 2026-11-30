@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { GitBranch } from "lucide-react";
 import { QuestionDetail, TypeOfQuestionSummary } from "@/app/(admin)/types";
 import { useInstrumentEditorStore } from "@/store/useInstrumentEditorStore";
@@ -48,6 +48,8 @@ export default function QuestionForm({
   const [isSelectionCriteria, setIsSelectionCriteria] = useState(
     question.isSelectionCriteria
   );
+  const [isSensitive, setIsSensitive] = useState(question.isSensitive ?? false);
+  const sensitiveId = useId();
   const [isKeyQuestion, setIsKeyQuestion] = useState(question.isKeyQuestion);
   const [conditionQuestionId, setConditionQuestionId] = useState<string>(
     question.conditionQuestionId ?? ""
@@ -143,6 +145,13 @@ export default function QuestionForm({
     setIsSelectionCriteria(checked);
     await updateQuestionInStore(sectionId, question.questionId, {
       isSelectionCriteria: checked,
+    });
+  };
+
+  const handleSensitiveChange = async (checked: boolean) => {
+    setIsSensitive(checked);
+    await updateQuestionInStore(sectionId, question.questionId, {
+      isSensitive: checked,
     });
   };
 
@@ -250,6 +259,23 @@ export default function QuestionForm({
             Criterio de selección de unidades productivas
             <span className="mt-0.5 block text-[10.5px] text-[var(--text-muted)]">
               Su respuesta define qué unidad productiva se está caracterizando.
+            </span>
+          </span>
+        </label>
+
+        <label htmlFor={sensitiveId} className="flex items-start gap-2.5 text-sm text-[var(--text-primary)] cursor-pointer">
+          <input
+            type="checkbox"
+            id={sensitiveId}
+            checked={isSensitive}
+            onChange={(e) => handleSensitiveChange(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--brand)]"
+          />
+          <span>
+            Dato sensible
+            <span className="mt-0.5 block text-[10.5px] text-[var(--text-muted)]">
+              Por ejemplo, pertenencia étnica. Los criterios de selección que la
+              usan solo se comparten como conteos con agentes de IA.
             </span>
           </span>
         </label>

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/apiClient";
+import type { CriteriaSnapshot } from "@/lib/selection-criteria/types";
 import type {
   CoverageColumn,
   SelectionStatus,
@@ -21,6 +22,8 @@ export interface SelectionEvent {
   userName: string;
   createdAt: string;
   coverageSnapshot: (CoverageColumn & { cell: { status: string } })[] | null;
+  /** Spec 113 — `null` en decisiones anteriores al spec. */
+  criteriaSnapshot?: CriteriaSnapshot | null;
 }
 
 type Counts = Record<SelectionStatus, number>;
