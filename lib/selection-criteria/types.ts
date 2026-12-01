@@ -10,7 +10,7 @@ export type ConditionResult = Exclude<CriterionStatus, "parcial">;
 export type CriterionPhase = "preselection" | "selection";
 export type CriterionKind = "inclusion" | "exclusion";
 export type CriterionWeight = "mandatory" | "desirable";
-export type Combination = "all" | "any";
+export type Combination = "all" | "any" | "any_known" | "fallback";
 export type Quantifier = "any" | "all";
 export type PhaseVerdict =
   | "excluida"
@@ -124,6 +124,8 @@ export interface UnitDetail {
   value: string | null;
   result: Exclude<ConditionResult, "no_aplica">;
   inferred?: boolean;
+  /** Spec 114: se usó otra encuesta de la misma visita. */
+  sameVisit?: boolean;
 }
 
 export interface ConditionDetail {
