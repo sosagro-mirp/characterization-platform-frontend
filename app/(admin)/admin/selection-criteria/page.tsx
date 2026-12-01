@@ -17,6 +17,7 @@ import {
   WARNING_LABEL,
   WEIGHT_LABEL,
 } from "@/lib/selection-criteria/labels";
+import { conditionOperands, conditionTitle, recordUnit } from "@/lib/selection-criteria/record-fields";
 import type { CriterionView } from "@/lib/selection-criteria/types";
 import {
   archiveCriterion,
@@ -202,13 +203,9 @@ export default function SelectionCriteriaPage() {
                         <ul className="list-disc pl-5 text-xs">
                           {c.conditions.map((k) => (
                             <li key={k.conditionId}>
-                              {k.questions.map((q) => q.instrumentCode ?? q.instrumentName).join(" / ")}:{" "}
-                              {k.questions[0]?.text} — {OPERATOR_LABEL[k.operator] ?? k.operator}{" "}
-                              {k.options.length
-                                ? [...new Set(k.options.map((o) => o.text))].join(", ")
-                                : k.operator === "between"
-                                  ? `${k.value} y ${k.valueTo}`
-                                  : (k.value ?? "")}
+                              {k.source === "field"
+                                ? `${conditionTitle(k)} — ${OPERATOR_LABEL[k.operator] ?? k.operator} ${conditionOperands({ ...k, unit: recordUnit(k.field) })}`
+                                : `${k.questions.map((q) => q.instrumentCode ?? q.instrumentName).join(" / ")}: ${conditionTitle(k)} — ${OPERATOR_LABEL[k.operator] ?? k.operator} ${conditionOperands(k)}`}
                               {k.unitOptions.length
                                 ? ` ${[...new Set(k.unitOptions.map((o) => o.text))].join("/")}`
                                 : ""}

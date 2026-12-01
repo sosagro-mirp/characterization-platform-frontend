@@ -24,6 +24,13 @@ export interface EditorQuestion {
 
 export interface EditorCondition {
   key: string;
+  /** Spec 115: una condición lee respuestas o un campo de la ficha. */
+  source: "question" | "field";
+  /** Campo de la ficha (`farm.town`…); vacío con `source = 'question'`. */
+  field: string;
+  catalogIds: string[];
+  /** Valores de catálogo del criterio que ya no existen y no se cargaron (se avisa). */
+  droppedCount?: number;
   questions: EditorQuestion[];
   operator: string;
   optionIds: string[];
@@ -50,6 +57,9 @@ export const newKey = () => `c${Date.now()}-${seq++}`;
 
 export const emptyCondition = (): EditorCondition => ({
   key: newKey(),
+  source: "question",
+  field: "",
+  catalogIds: [],
   questions: [],
   operator: "",
   optionIds: [],
@@ -77,6 +87,16 @@ export const instrumentLabel = (code: string | null, name: string) =>
     ? name
     : `${code} — ${name}`;
 
+/** Cambia la fuente de una condición: limpia los operandos y conserva la clave. */
+export const switchSource = (
+  c: EditorCondition,
+  source: EditorCondition["source"],
+): EditorCondition => ({
+  ...emptyCondition(),
+  key: c.key,
+  source,
+});
+
 export function fromView(c: CriterionView): EditorState {
   return {
     name: c.name,
@@ -89,6 +109,15 @@ export function fromView(c: CriterionView): EditorState {
     cropIds: c.cropIds,
     conditions: c.conditions.map((k) => ({
       key: newKey(),
+      source: k.source ?? "question",
+      field: k.field ?? "",
+      // Un valor que dejó de existir no se carga (el backend también lo descarta).
+      catalogIds: (k.catalogIds ?? []).filter((id) =>
+        (k.catalogValues ?? []).some((v) => v.id === id),
+      ),
+      droppedCount: (k.catalogIds ?? []).filter(
+        (id) => !(k.catalogValues ?? []).some((v) => v.id === id),
+      ).length,
       questions: k.questions.map((q) => ({
         questionId: q.questionId,
         text: q.text,
@@ -131,6 +160,18 @@ const num = (s: string): number | null => {
 };
 
 export function toConditionInput(c: EditorCondition): ConditionInput {
+  if (c.source === "field") {
+    return {
+      source: "field",
+      field: c.field,
+      catalogIds: c.catalogIds,
+      questionIds: [],
+      operator: c.operator,
+      value: num(c.value),
+      valueTo: num(c.valueTo),
+      quantifier: c.quantifier,
+    };
+  }
   const numeric = NUMERIC_OPERATORS.includes(c.operator);
   const withUnit = numeric && c.questions[0]?.typeName === "numeric_with_unit";
   return {

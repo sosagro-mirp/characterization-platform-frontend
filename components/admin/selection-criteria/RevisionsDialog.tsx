@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRecordFields } from "@/hooks/useRecordFields";
 import {
   buildLookup,
   diffSummaries,
@@ -21,7 +22,8 @@ export function RevisionsDialog({
 }) {
   const [revisions, setRevisions] = useState<RevisionView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const lookup = useMemo(() => buildLookup(criterion), [criterion]);
+  const { fields } = useRecordFields();
+  const lookup = useMemo(() => buildLookup(criterion, fields), [criterion, fields]);
 
   useEffect(() => {
     getCriterionRevisions(criterion.criterionId)

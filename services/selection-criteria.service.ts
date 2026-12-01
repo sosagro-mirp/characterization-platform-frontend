@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/apiClient";
+import type { FieldMeta } from "@/lib/selection-criteria/record-fields";
 import type {
   CriteriaMatrix,
   CriteriaRow,
@@ -16,6 +17,13 @@ export function listCriteria(includeArchived = false): Promise<CriterionView[]> 
     `/api/selection-criteria${includeArchived ? "?includeArchived=true" : ""}`,
     { cache: "no-store" },
   );
+}
+
+/** Spec 115: campos de la ficha con operadores y valores. */
+export function listRecordFields(): Promise<FieldMeta[]> {
+  return apiClient.get<FieldMeta[]>("/api/selection-criteria/fields", {
+    cache: "no-store",
+  });
 }
 
 export function createCriterion(body: CriterionInput): Promise<CriterionView> {
