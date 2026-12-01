@@ -9,6 +9,7 @@ import {
   primaryButton,
   secondaryButton,
 } from "@/components/admin/selection-criteria/ModalShell";
+import { DraftsPanel } from "@/components/admin/selection-criteria/DraftsPanel";
 import { RevisionsDialog } from "@/components/admin/selection-criteria/RevisionsDialog";
 import {
   KIND_LABEL,
@@ -18,10 +19,11 @@ import {
   WEIGHT_LABEL,
 } from "@/lib/selection-criteria/labels";
 import { conditionOperands, conditionTitle, recordUnit } from "@/lib/selection-criteria/record-fields";
-import type { CriterionView } from "@/lib/selection-criteria/types";
+import type { CriterionView, DraftView } from "@/lib/selection-criteria/types";
 import {
   archiveCriterion,
   listCriteria,
+  listDrafts,
   reorderCriteria,
   restoreCriterion,
 } from "@/services/selection-criteria.service";
@@ -39,6 +41,9 @@ export default function SelectionCriteriaPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [editing, setEditing] = useState<CriterionView | "new" | null>(null);
   const [history, setHistory] = useState<CriterionView | null>(null);
+  // Spec 116: borradores abiertos y el que se está editando en el formulario.
+  const [drafts, setDrafts] = useState<DraftView[]>([]);
+  const [editingDraft, setEditingDraft] = useState<DraftView | null>(null);
   const [catalog, setCatalog] = useState<{
     departments: { departmentId: string; name: string }[];
     crops: { cropId: string; name: string }[];
@@ -56,6 +61,14 @@ export default function SelectionCriteriaPage() {
   }, [showArchived]);
 
   useEffect(load, [load]);
+  const loadDrafts = useCallback(() => {
+    listDrafts("open")
+      .then(setDrafts)
+      .catch((e) =>
+        setError(e instanceof Error ? e.message : "No se pudieron cargar los borradores."),
+      );
+  }, []);
+  useEffect(loadDrafts, [loadDrafts]);
   // Cada catálogo por separado: si uno falla, el otro sigue disponible y se avisa.
   useEffect(() => {
     const byName = <T extends { name: string }>(xs: T[]) =>
@@ -174,6 +187,19 @@ export default function SelectionCriteriaPage() {
         </p>
       )}
 
+      {criteria && (
+        <DraftsPanel
+          drafts={drafts}
+          criteria={criteria}
+          onEdit={setEditingDraft}
+          onChanged={(message) => {
+            setStatus(message);
+            load();
+            loadDrafts();
+          }}
+        />
+      )}
+
       {criteria &&
         grouped
           .filter((g) => g.items.length)
@@ -260,12 +286,39 @@ export default function SelectionCriteriaPage() {
       {editing && (
         <CriterionForm
           criterion={editing === "new" ? null : editing}
+          openDraft={
+            editing === "new"
+              ? null
+              : (drafts.find((d) => d.criterionId === editing.criterionId) ?? null)
+          }
           catalog={catalog}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setStatus(editing === "new" ? "Criterio creado." : "Nueva versión guardada.");
+          onSaved={(kind) => {
+            setStatus(
+              kind === "draft"
+                ? "Borrador guardado. No cambia la evaluación hasta que se publique."
+                : editing === "new"
+                  ? "Criterio creado."
+                  : "Nueva versión guardada.",
+            );
             setEditing(null);
             load();
+            loadDrafts();
+          }}
+        />
+      )}
+      {editingDraft && (
+        <CriterionForm
+          criterion={
+            criteria?.find((c) => c.criterionId === editingDraft.criterionId) ?? null
+          }
+          draft={editingDraft}
+          catalog={catalog}
+          onClose={() => setEditingDraft(null)}
+          onSaved={() => {
+            setStatus("Borrador actualizado. No cambia la evaluación hasta que se publique.");
+            setEditingDraft(null);
+            loadDrafts();
           }}
         />
       )}

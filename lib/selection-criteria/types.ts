@@ -117,6 +117,51 @@ export interface CriterionInput {
   conditions: ConditionInput[];
 }
 
+/** Lo que el editor y la comparación necesitan de un criterio, vigente o propuesto. */
+export type CriterionLike = Pick<
+  CriterionView,
+  | "name"
+  | "description"
+  | "phase"
+  | "kind"
+  | "weight"
+  | "combination"
+  | "departmentIds"
+  | "departments"
+  | "cropIds"
+  | "crops"
+  | "conditions"
+>;
+
+// Spec 116 — borradores de criterios.
+export type DraftStatus = "open" | "published" | "discarded";
+export type DraftOrigin = "user" | "api_key";
+
+export interface DraftView {
+  draftId: string;
+  criterionId: string | null;
+  criterionName: string | null;
+  baseVersion: number | null;
+  definition: CriterionInput;
+  note: string | null;
+  status: DraftStatus;
+  origin: DraftOrigin;
+  version: number;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+  closedByName: string | null;
+  closedAt: string | null;
+  stale: boolean;
+  problem: string | null;
+  isSensitive: boolean;
+  resolved: {
+    departments: { departmentId: string; name: string }[];
+    crops: { cropId: string; name: string }[];
+    conditions: ConditionView[];
+  };
+}
+
 export interface RevisionView {
   version: number;
   definition: unknown;

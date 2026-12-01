@@ -19,6 +19,8 @@ export interface RevisionDefinition {
   weight?: keyof typeof WEIGHT_LABEL;
   combination?: keyof typeof COMBINATION_LABEL;
   archived?: boolean;
+  /** Spec 116: de qué borrador salió la versión; `null` si fue directa. */
+  draft?: { draftId: string; origin: "user" | "api_key"; authorName: string } | null;
   description?: string | null;
   departmentIds?: string[];
   cropIds?: string[];
@@ -34,6 +36,16 @@ export interface RevisionDefinition {
     value?: number | null;
     valueTo?: number | null;
   }[];
+}
+
+/** Spec 116: «Publicado desde un borrador (…)» o `null`. No entra en la comparación. */
+export function revisionOrigin(d: RevisionDefinition): string | null {
+  if (!d.draft) return null;
+  const who =
+    d.draft.origin === "api_key"
+      ? "propuesto por el agente"
+      : `propuesto por ${d.draft.authorName}`;
+  return `Publicado desde un borrador (${who})`;
 }
 
 export interface RevisionSummary {

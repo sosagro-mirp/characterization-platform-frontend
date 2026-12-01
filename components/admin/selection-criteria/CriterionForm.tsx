@@ -18,10 +18,13 @@ import {
   PHASE_LABEL,
   WEIGHT_LABEL,
 } from "@/lib/selection-criteria/labels";
-import type { CriterionView } from "@/lib/selection-criteria/types";
+import { draftAsCriterion } from "@/lib/selection-criteria/drafts";
+import type { CriterionView, DraftView } from "@/lib/selection-criteria/types";
 import {
   createCriterion,
+  createDraft,
   updateCriterion,
+  updateDraft,
 } from "@/services/selection-criteria.service";
 import { ConditionEditor } from "./ConditionEditor";
 import {
@@ -45,23 +48,36 @@ interface Catalog {
   crops: { cropId: string; name: string }[];
 }
 
-/** Editor de un criterio (nuevo o existente) dentro de un diálogo modal. */
+/**
+ * Editor de un criterio (nuevo o existente) dentro de un diálogo modal.
+ * Spec 116: también edita un borrador (`draft`) y puede guardar como borrador;
+ * `openDraft` es el borrador abierto del criterio que se edita, si lo hay.
+ */
 export function CriterionForm({
   criterion,
+  draft = null,
+  openDraft = null,
   catalog,
   onClose,
   onSaved,
 }: {
   criterion: CriterionView | null;
+  draft?: DraftView | null;
+  openDraft?: DraftView | null;
   catalog: Catalog;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (kind: "criterion" | "draft") => void;
 }) {
   const id = useId();
   const summaryRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<EditorState>(() =>
-    criterion ? fromView(criterion) : emptyState(),
+    draft
+      ? fromView(draftAsCriterion(draft))
+      : criterion
+        ? fromView(criterion)
+        : emptyState(),
   );
+  const [note, setNote] = useState(draft?.note ?? "");
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -129,8 +145,7 @@ export function CriterionForm({
   const hasErrors =
     generalErrors.length > 0 || conditionErrors.some((e) => e.length > 0);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const save = async (asDraft: boolean) => {
     setSubmitted(true);
     setServerError(null);
     if (hasErrors) {
@@ -140,20 +155,39 @@ export function CriterionForm({
     setSaving(true);
     try {
       const body = toInput(state);
-      if (criterion) {
-        await updateCriterion(criterion.criterionId, {
-          ...body,
-          expectedVersion: criterion.version,
+      const noteValue = note.trim() ? note.trim() : null;
+      if (draft) {
+        await updateDraft(draft.draftId, {
+          definition: body,
+          note: noteValue,
+          expectedVersion: draft.version,
         });
+        onSaved("draft");
+      } else if (asDraft) {
+        await createDraft({
+          criterionId: criterion?.criterionId,
+          definition: body,
+          note: noteValue,
+        });
+        onSaved("draft");
       } else {
-        await createCriterion(body);
+        if (criterion) {
+          await updateCriterion(criterion.criterionId, {
+            ...body,
+            expectedVersion: criterion.version,
+          });
+        } else {
+          await createCriterion(body);
+        }
+        onSaved("criterion");
       }
-      onSaved();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setConflict(true);
         setServerError(
-          "Otra persona editó este criterio. Cierra y vuelve a abrirlo para ver la versión actual.",
+          draft || asDraft
+            ? err.message
+            : "Otra persona editó este criterio. Cierra y vuelve a abrirlo para ver la versión actual.",
         );
       } else {
         setServerError(err instanceof Error ? err.message : "No se pudo guardar.");
@@ -162,6 +196,11 @@ export function CriterionForm({
     } finally {
       setSaving(false);
     }
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    return save(false);
   };
 
   const toggle = (field: "departmentIds" | "cropIds", value: string) =>
@@ -204,9 +243,17 @@ export function CriterionForm({
   const showErrors = submitted && hasErrors;
   return (
     <ModalShell
-      title={criterion ? `Editar «${criterion.name}»` : "Nuevo criterio"}
+      title={
+        draft
+          ? `Editar borrador de «${draft.definition.name}»`
+          : criterion
+            ? `Editar «${criterion.name}»`
+            : "Nuevo criterio"
+      }
       subtitle={
-        criterion
+        draft
+          ? "Guardar actualiza el borrador. No cambia la evaluación hasta que una persona lo publique."
+          : criterion
           ? `Versión ${criterion.definitionVersion} de la definición. Guardar crea la versión ${criterion.definitionVersion + 1} y cambia de inmediato la evaluación de todas las fincas; los ajustes manuales quedan marcados como desactualizados.`
           : "Los criterios son informativos: no deciden ni bloquean la selección."
       }
@@ -379,13 +426,55 @@ export function CriterionForm({
           </button>
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-3">
+        <div className="space-y-1">
+          <label htmlFor={`${id}-note`} className="block text-xs font-medium">
+            Nota del borrador (opcional)
+          </label>
+          <textarea
+            id={`${id}-note`}
+            rows={2}
+            maxLength={1000}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            aria-describedby={`${id}-note-help`}
+            className={inputClass}
+          />
+          <p id={`${id}-note-help`} className="text-[11px] text-[var(--text-muted)]">
+            Por qué se propone el cambio. Solo se guarda con un borrador; no pongas
+            datos personales.
+          </p>
+        </div>
+
+        {openDraft && !draft && (
+          <p role="status" className="text-[11px] text-[var(--warning-fg)]">
+            Este criterio ya tiene un borrador abierto. Guardar directamente lo dejará
+            desactualizado y solo podrá descartarse; no se puede abrir otro borrador
+            hasta entonces.
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] pt-3">
           <button type="button" onClick={onClose} className={ghostButton}>
             {conflict ? "Cerrar" : "Cancelar"}
           </button>
+          {!conflict && !draft && (
+            <button
+              type="button"
+              disabled={saving || !!openDraft}
+              onClick={() => void save(true)}
+              className={secondaryButton}
+            >
+              Guardar como borrador
+            </button>
+          )}
           {!conflict && (
             <button type="submit" disabled={saving} className={primaryButton}>
-              {saving ? "Guardando…" : criterion ? "Guardar nueva versión" : "Crear criterio"}
+              {saving
+                ? "Guardando…"
+                : draft
+                  ? "Guardar borrador"
+                  : criterion
+                    ? "Guardar nueva versión"
+                    : "Crear criterio"}
             </button>
           )}
         </div>

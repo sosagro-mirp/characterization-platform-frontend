@@ -5,7 +5,7 @@ import {
 import type {
   ConditionInput,
   CriterionInput,
-  CriterionView,
+  CriterionLike,
   Quantifier,
 } from "@/lib/selection-criteria/types";
 
@@ -97,7 +97,7 @@ export const switchSource = (
   source,
 });
 
-export function fromView(c: CriterionView): EditorState {
+export function fromView(c: CriterionLike): EditorState {
   return {
     name: c.name,
     description: c.description ?? "",

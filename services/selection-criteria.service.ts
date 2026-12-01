@@ -5,6 +5,8 @@ import type {
   CriteriaRow,
   CriterionInput,
   CriterionView,
+  DraftStatus,
+  DraftView,
   OverrideEvent,
   OverrideStatus,
   RevisionView,
@@ -139,4 +141,51 @@ export function searchQuestions(
     `/api/questions/search?q=${encodeURIComponent(q)}`,
     { cache: "no-store" },
   );
+}
+
+// Spec 116 — borradores. Publicar y descartar solo con sesión (nunca API key).
+
+const DRAFTS = "/api/selection-criteria/drafts";
+
+export function listDrafts(status: DraftStatus = "open"): Promise<DraftView[]> {
+  return apiClient.get<DraftView[]>(`${DRAFTS}?status=${status}`, {
+    cache: "no-store",
+  });
+}
+
+export function createDraft(body: {
+  criterionId?: string;
+  definition: CriterionInput;
+  note?: string | null;
+}): Promise<DraftView> {
+  return apiClient.post<DraftView>(DRAFTS, body);
+}
+
+export function updateDraft(
+  draftId: string,
+  body: {
+    definition: CriterionInput;
+    note?: string | null;
+    expectedVersion: number;
+  },
+): Promise<DraftView> {
+  return apiClient.put<DraftView>(`${DRAFTS}/${draftId}`, body);
+}
+
+export function publishDraft(
+  draftId: string,
+  expectedVersion: number,
+): Promise<CriterionView> {
+  return apiClient.post<CriterionView>(`${DRAFTS}/${draftId}/publish`, {
+    expectedVersion,
+  });
+}
+
+export function discardDraft(
+  draftId: string,
+  expectedVersion: number,
+): Promise<DraftView> {
+  return apiClient.post<DraftView>(`${DRAFTS}/${draftId}/discard`, {
+    expectedVersion,
+  });
 }
