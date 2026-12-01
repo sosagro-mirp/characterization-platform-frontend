@@ -60,6 +60,17 @@ export const WEIGHT_LABEL: Record<CriterionWeight, string> = {
 export const COMBINATION_LABEL = {
   all: "Todas las condiciones",
   any: "Alguna condición",
+  any_known: "Alguna, ignorando las sin información",
+  fallback: "Primera con información",
+} as const;
+/** Spec 114 — ayuda de cada modo en el editor. */
+export const COMBINATION_HELP = {
+  all: "Todas deben cumplirse. Si falta el dato de alguna, queda Parcial o Sin información.",
+  any: "Basta con que una cumpla. Si ninguna cumple y a alguna le falta el dato, queda Sin información.",
+  any_known:
+    "Basta con que una cumpla. Si ninguna cumple pero alguna no cumple, es No cumple: las que no tienen dato se ignoran.",
+  fallback:
+    "Manda la primera condición, en el orden de la lista, que tiene dato. Úsalo cuando una fuente prevalece sobre otra.",
 } as const;
 export const QUANTIFIER_LABEL = {
   any: "Basta una unidad",
@@ -104,9 +115,18 @@ export const WARNING_LABEL: Record<string, string> = {
   instrumento_sin_alcance:
     "El instrumento no declara alcance: se evalúa a nivel de finca.",
   opcion_inexistente: "Alguna opción ya no existe y se ignora.",
+  valor_inexistente:
+    "Algún valor de la ficha ya no existe en el catálogo y se ignora.",
   opcion_archivada:
     "Usa una opción archivada: se sigue evaluando; puedes quitarla en el editor.",
-  unidad_distinta: "Respondida en otra unidad: sin información (no se convierte).",
+  unidad_distinta:
+    "Respondida en una unidad que no se puede convertir a la del criterio: sin información.",
+  unidad_convertida:
+    "Respondida en otra unidad y convertida a la del criterio; el valor mostrado es el original.",
+  unidad_ambigua:
+    "Las unidades aceptadas por el criterio no son equivalentes entre sí: no se convierte y queda sin información.",
+  misma_visita:
+    "La encuesta más reciente no respondió: se usó otra de la misma visita (hasta 2 horas antes).",
   sin_unidad: "Respuesta sin unidad: sin información.",
   inferido: "Encuesta atribuida por inferencia (finca o cultivo).",
   finca_sin_departamento: "La finca no tiene departamento.",

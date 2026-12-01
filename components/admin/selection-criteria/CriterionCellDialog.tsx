@@ -8,6 +8,7 @@ import {
   resultLabel,
   WARNING_LABEL,
 } from "@/lib/selection-criteria/labels";
+import { conditionOperands, conditionTitle, recordUnit } from "@/lib/selection-criteria/record-fields";
 import type {
   CriterionView,
   MatrixCell,
@@ -137,14 +138,10 @@ export function CriterionCellDialog({
               return (
                 <li key={d.conditionId} className="rounded-md border border-[var(--border)] p-2">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
-                    {i + 1}. {c?.questions[0]?.text ?? "Condición"}{" "}
+                    {i + 1}. {c ? conditionTitle(c) : "Condición"}{" "}
                     <span className="font-normal text-[var(--text-muted)]">
                       {c ? OPERATOR_LABEL[c.operator] ?? c.operator : ""}{" "}
-                      {c?.options.length
-                        ? [...new Set(c.options.map((o) => o.text))].join(", ")
-                        : c?.operator === "between"
-                          ? `${c.value} y ${c.valueTo}`
-                          : (c?.value ?? "")}
+                      {c ? conditionOperands({ ...c, unit: recordUnit(c.field) }) : ""}
                     </span>
                     <ResultChip kind="inclusion" status={d.result} />
                   </p>
@@ -175,9 +172,11 @@ export function CriterionCellDialog({
                             </th>
                             <td className="py-1 pr-2">{u.value ?? "—"}</td>
                             <td className="py-1 pr-2 text-[var(--text-muted)]">
-                              {u.surveyId
-                                ? `${u.surveyId.slice(0, 8)} · ${new Date(u.surveyDate!).toLocaleDateString("es-CO")}${u.inferred ? " (inferida)" : ""}`
-                                : "Ninguna contable"}
+                              {u.source === "record"
+                                ? "Ficha"
+                                : u.surveyId
+                                  ? `${u.surveyId.slice(0, 8)} · ${new Date(u.surveyDate!).toLocaleDateString("es-CO")}${u.inferred ? " (inferida)" : ""}${u.sameVisit ? " (misma visita)" : ""}`
+                                  : "Ninguna contable"}
                             </td>
                             <td className="py-1">
                               <ResultChip kind="inclusion" status={u.result} />

@@ -1,4 +1,9 @@
-import type { ConditionInput, CriterionKind, CriterionWeight } from "./types";
+import type {
+  Combination,
+  ConditionInput,
+  CriterionKind,
+  CriterionWeight,
+} from "./types";
 
 // Spec 113 — validación del editor, espejo de la del backend
 // (`selection-criteria.service.ts`). El backend sigue siendo quien decide (400).
@@ -25,6 +30,16 @@ export const NUMERIC_OPERATORS = ["gt", "gte", "lt", "lte", "eq", "between"];
 /** Operadores admitidos para un tipo de pregunta; `answered` vale para todos. */
 export function operatorsForType(typeName: string): string[] {
   return [...(OPERATORS_BY_TYPE[typeName] ?? []), "answered"];
+}
+
+/** Spec 114 (D114-4) — una exclusión con un modo nuevo puede dar «No excluye» por un dato faltante. */
+export function combinationWarning(
+  kind: CriterionKind,
+  combination: Combination,
+): string | null {
+  if (kind !== "exclusion") return null;
+  if (combination !== "any_known" && combination !== "fallback") return null;
+  return "En una exclusión, este modo ignora las condiciones sin dato: una finca con información faltante puede salir «No excluye».";
 }
 
 export interface QuestionMeta {
@@ -77,7 +92,7 @@ export function validateCondition(
     if (type === "numeric_with_unit") {
       const units = condition.unitOptionIds ?? [];
       if (units.length === 0) {
-        errors.push("Elige la unidad (no se convierten unidades).");
+        errors.push("Elige la unidad aceptada.");
       } else if (units.some((u) => !own.has(u))) {
         errors.push("Alguna unidad no pertenece a las preguntas elegidas.");
       }
