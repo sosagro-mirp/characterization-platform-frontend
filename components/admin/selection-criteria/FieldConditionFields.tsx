@@ -120,6 +120,15 @@ export function FieldConditionFields({
         </fieldset>
       )}
 
+      {(condition.droppedCount ?? 0) > 0 && (
+        <p role="status" className="text-[11px] text-[var(--warning-fg)]">
+          {condition.droppedCount === 1
+            ? "1 valor de este criterio ya no existe en el catálogo y no se cargó."
+            : `${condition.droppedCount} valores de este criterio ya no existen en el catálogo y no se cargaron.`}{" "}
+          Al guardar se quitan.
+        </p>
+      )}
+
       {meta && values && (
         <fieldset>
           <legend className="text-xs font-medium">

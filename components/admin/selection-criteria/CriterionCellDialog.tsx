@@ -1,6 +1,5 @@
 "use client";
 
-import { conditionOperands, conditionTitle, recordUnit } from "@/lib/selection-criteria/record-fields";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/apiClient";
 import {
@@ -9,6 +8,7 @@ import {
   resultLabel,
   WARNING_LABEL,
 } from "@/lib/selection-criteria/labels";
+import { conditionOperands, conditionTitle, recordUnit } from "@/lib/selection-criteria/record-fields";
 import type {
   CriterionView,
   MatrixCell,

@@ -29,6 +29,8 @@ export interface EditorCondition {
   /** Campo de la ficha (`farm.town`…); vacío con `source = 'question'`. */
   field: string;
   catalogIds: string[];
+  /** Valores de catálogo del criterio que ya no existen y no se cargaron (se avisa). */
+  droppedCount?: number;
   questions: EditorQuestion[];
   operator: string;
   optionIds: string[];
@@ -113,6 +115,9 @@ export function fromView(c: CriterionView): EditorState {
       catalogIds: (k.catalogIds ?? []).filter((id) =>
         (k.catalogValues ?? []).some((v) => v.id === id),
       ),
+      droppedCount: (k.catalogIds ?? []).filter(
+        (id) => !(k.catalogValues ?? []).some((v) => v.id === id),
+      ).length,
       questions: k.questions.map((q) => ({
         questionId: q.questionId,
         text: q.text,

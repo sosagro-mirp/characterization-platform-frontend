@@ -1,6 +1,5 @@
 "use client";
 
-import { conditionOperands, conditionTitle, recordUnit } from "@/lib/selection-criteria/record-fields";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Plus, TriangleAlert } from "lucide-react";
@@ -18,6 +17,7 @@ import {
   WARNING_LABEL,
   WEIGHT_LABEL,
 } from "@/lib/selection-criteria/labels";
+import { conditionOperands, conditionTitle, recordUnit } from "@/lib/selection-criteria/record-fields";
 import type { CriterionView } from "@/lib/selection-criteria/types";
 import {
   archiveCriterion,
