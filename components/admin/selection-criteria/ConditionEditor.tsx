@@ -12,11 +12,14 @@ import {
   QUANTIFIER_LABEL,
   questionTypeLabel,
 } from "@/lib/selection-criteria/labels";
+import type { FieldMeta } from "@/lib/selection-criteria/record-fields";
 import {
   optionGroups,
+  switchSource,
   type EditorCondition,
   type EditorQuestion,
 } from "./editor-state";
+import { FieldConditionFields } from "./FieldConditionFields";
 import { inputClass } from "./ModalShell";
 import { QuestionPicker } from "./QuestionPicker";
 
@@ -25,6 +28,8 @@ export function ConditionEditor({
   index,
   condition,
   errors,
+  fields,
+  fieldsError,
   onChange,
   onRemove,
   onMove,
@@ -35,6 +40,9 @@ export function ConditionEditor({
   index: number;
   condition: EditorCondition;
   errors: string[];
+  /** Spec 115: catálogo de campos de la ficha; vacío si no cargó. */
+  fields: FieldMeta[];
+  fieldsError: string | null;
   onChange: (c: EditorCondition) => void;
   onRemove?: () => void;
   /** Spec 114: sube (-1) o baja (1) la condición; el orden importa en «primera con información». */
@@ -129,7 +137,38 @@ export function ConditionEditor({
         </div>
       )}
 
-      {condition.questions.length > 0 && (
+      <fieldset>
+        <legend className="text-xs font-medium">Fuente del dato</legend>
+        {(
+          [
+            ["question", "Respuestas de encuesta"],
+            ["field", "Ficha de la finca o del productor"],
+          ] as const
+        ).map(([src, text]) => (
+          <label key={src} className="mr-4 inline-flex items-center gap-1.5 text-xs">
+            <input
+              type="radio"
+              name={`${id}-source`}
+              checked={condition.source === src}
+              disabled={src === "field" && fields.length === 0}
+              onChange={() => condition.source !== src && onChange(switchSource(condition, src))}
+              className="accent-[var(--brand)]"
+            />
+            {text}
+          </label>
+        ))}
+        {fieldsError && (
+          <p role="alert" className="text-[11px] text-[var(--danger-fg)]">
+            {fieldsError} No se puede elegir «Ficha».
+          </p>
+        )}
+      </fieldset>
+
+      {condition.source === "field" && (
+        <FieldConditionFields condition={condition} fields={fields} onChange={set} />
+      )}
+
+      {condition.source === "question" && condition.questions.length > 0 && (
         <ul className="space-y-1">
           {condition.questions.map((q) => (
             <li
@@ -156,15 +195,17 @@ export function ConditionEditor({
           ))}
         </ul>
       )}
-      {condition.questions.length > 1 && (
+      {condition.source === "question" && condition.questions.length > 1 && (
         <p className="text-[10.5px] text-[var(--text-muted)]">
           Preguntas equivalentes: se usa la que respondió la encuesta más reciente.
         </p>
       )}
 
-      <QuestionPicker selected={condition.questions} onAdd={addQuestion} />
+      {condition.source === "question" && (
+        <QuestionPicker selected={condition.questions} onAdd={addQuestion} />
+      )}
 
-      {type && (
+      {condition.source === "question" && type && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor={`${id}-op`} className="block text-xs font-medium">
@@ -204,7 +245,7 @@ export function ConditionEditor({
         </div>
       )}
 
-      {isOption && (
+      {condition.source === "question" && isOption && (
         <fieldset>
           <legend className="text-xs font-medium">Opciones</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -226,7 +267,7 @@ export function ConditionEditor({
         </fieldset>
       )}
 
-      {isNumeric && (
+      {condition.source === "question" && isNumeric && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor={`${id}-v`} className="block text-xs font-medium">

@@ -3,7 +3,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { ApiError } from "@/lib/apiClient";
+import { useRecordFields } from "@/hooks/useRecordFields";
 import { moveCondition } from "@/lib/selection-criteria/condition-order";
+import { validateFieldCondition } from "@/lib/selection-criteria/record-fields";
 import {
   combinationWarning,
   validateCondition,
@@ -64,6 +66,7 @@ export function CriterionForm({
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
+  const { fields, error: fieldsError } = useRecordFields();
 
   const set = (patch: Partial<EditorState>) => setState((s) => ({ ...s, ...patch }));
 
@@ -97,14 +100,26 @@ export function CriterionForm({
   const modeWarning = combinationWarning(state.kind, state.combination);
 
   const conditionErrors = state.conditions.map((c) =>
-    validateCondition(
-      toConditionInput(c),
-      c.questions.map((q) => ({
-        questionId: q.questionId,
-        typeName: q.typeName,
-        optionIds: q.options.map((o) => o.optionId),
-      })),
-    ),
+    c.source === "field"
+      ? validateFieldCondition(
+          {
+            source: "field",
+            field: c.field,
+            operator: c.operator,
+            catalogIds: c.catalogIds,
+            value: toConditionInput(c).value ?? null,
+            valueTo: toConditionInput(c).valueTo ?? null,
+          },
+          fields,
+        )
+      : validateCondition(
+          toConditionInput(c),
+          c.questions.map((q) => ({
+            questionId: q.questionId,
+            typeName: q.typeName,
+            optionIds: q.options.map((o) => o.optionId),
+          })),
+        ),
   );
   const generalErrors = [
     ...(state.name.trim() ? [] : ["El nombre es obligatorio."]),
@@ -332,6 +347,8 @@ export function CriterionForm({
               index={i}
               condition={c}
               errors={submitted ? conditionErrors[i] : []}
+              fields={fields}
+              fieldsError={fieldsError}
               onChange={(next) =>
                 set({
                   conditions: state.conditions.map((x) => (x.key === c.key ? next : x)),

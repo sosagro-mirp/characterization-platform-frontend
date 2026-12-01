@@ -46,6 +46,12 @@ export interface OptionRef {
 
 export interface ConditionView {
   conditionId: string;
+  /** Spec 115: `question` (respuestas) o `field` (ficha). Ausente = `question`. */
+  source?: "question" | "field";
+  field?: string | null;
+  fieldLabel?: string | null;
+  catalogIds?: string[];
+  catalogValues?: { id: string; name: string }[];
   operator: string;
   optionIds: string[];
   unitOptionIds: string[];
@@ -87,6 +93,9 @@ export interface CriterionView {
 }
 
 export interface ConditionInput {
+  source?: "question" | "field";
+  field?: string;
+  catalogIds?: string[];
   questionIds: string[];
   operator: string;
   optionIds?: string[];
@@ -122,6 +131,8 @@ export interface UnitDetail {
   surveyId: string | null;
   surveyDate: string | null;
   value: string | null;
+  /** Spec 115: `record` = valor de la ficha (sin encuesta). */
+  source?: "record";
   result: Exclude<ConditionResult, "no_aplica">;
   inferred?: boolean;
   /** Spec 114: se usó otra encuesta de la misma visita. */

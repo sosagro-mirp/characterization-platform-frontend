@@ -5,6 +5,7 @@ import {
   PHASE_LABEL,
   WEIGHT_LABEL,
 } from "./labels";
+import type { FieldMeta } from "./record-fields";
 import type { CriterionView } from "./types";
 
 // Spec 113 — resumen legible de cada versión del criterio y de lo que cambió
@@ -22,6 +23,9 @@ export interface RevisionDefinition {
   departmentIds?: string[];
   cropIds?: string[];
   conditions?: {
+    source?: "question" | "field";
+    field?: string | null;
+    catalogIds?: string[];
     questionIds?: string[];
     operator?: string;
     optionIds?: string[];
@@ -43,10 +47,16 @@ export interface RevisionSummary {
 const NA = "(no disponible)";
 
 /** Nombres conocidos a partir del criterio actual. */
-export function buildLookup(c: CriterionView) {
+export function buildLookup(c: CriterionView, fields: FieldMeta[] = []) {
   const questions = new Map<string, string>();
   const options = new Map<string, string>();
+  // Spec 115: los valores que ya salieron del criterio se nombran con el catálogo.
+  const fieldLabels = new Map(fields.map((f) => [f.field, f.label]));
+  const catalog = new Map<string, string>();
+  for (const f of fields) for (const v of f.values ?? []) catalog.set(v.id, v.name);
   for (const cond of c.conditions) {
+    if (cond.field && cond.fieldLabel) fieldLabels.set(cond.field, cond.fieldLabel);
+    for (const v of cond.catalogValues ?? []) catalog.set(v.id, v.name);
     for (const q of cond.questions) {
       questions.set(q.questionId, q.text);
       for (const o of q.questionOptions) options.set(o.optionId, o.text);
@@ -56,21 +66,31 @@ export function buildLookup(c: CriterionView) {
   return {
     question: (id: string) => questions.get(id) ?? NA,
     option: (id: string) => options.get(id) ?? NA,
+    catalogValue: (id: string) => catalog.get(id) ?? NA,
+    fieldLabel: (field: string) => fieldLabels.get(field) ?? field,
     department: (id: string) =>
       c.departments.find((d) => d.departmentId === id)?.name ?? NA,
     crop: (id: string) => c.crops.find((x) => x.cropId === id)?.name ?? NA,
   };
 }
-export type Lookup = ReturnType<typeof buildLookup>;
+type FullLookup = ReturnType<typeof buildLookup>;
+/** `catalogValue` y `fieldLabel` son opcionales: los tests del 113 construyen el Lookup con cuatro miembros. */
+export type Lookup = Omit<FullLookup, "catalogValue" | "fieldLabel"> &
+  Partial<Pick<FullLookup, "catalogValue" | "fieldLabel">>;
 
 function conditionLine(
   cond: NonNullable<RevisionDefinition["conditions"]>[number],
   lk: Lookup,
 ): string {
-  const questions = (cond.questionIds ?? []).map(lk.question).join(" / ");
+  const isField = cond.source === "field";
+  const questions = isField
+    ? `Ficha: ${lk.fieldLabel?.(cond.field ?? "") ?? cond.field ?? NA}`
+    : (cond.questionIds ?? []).map(lk.question).join(" / ");
   const op = OPERATOR_LABEL[cond.operator ?? ""] ?? cond.operator ?? "";
   let values = "";
-  if (cond.optionIds?.length) {
+  if (isField && cond.catalogIds?.length) {
+    values = [...new Set(cond.catalogIds.map((id) => lk.catalogValue?.(id) ?? NA))].join(", ");
+  } else if (cond.optionIds?.length) {
     values = [...new Set(cond.optionIds.map(lk.option))].join(", ");
   } else if (cond.operator === "between") {
     values = `${cond.value ?? "(sin valor)"} y ${cond.valueTo ?? "(sin valor)"}`;

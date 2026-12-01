@@ -115,6 +115,8 @@ export const WARNING_LABEL: Record<string, string> = {
   instrumento_sin_alcance:
     "El instrumento no declara alcance: se evalúa a nivel de finca.",
   opcion_inexistente: "Alguna opción ya no existe y se ignora.",
+  valor_inexistente:
+    "Algún valor de la ficha ya no existe en el catálogo y se ignora.",
   opcion_archivada:
     "Usa una opción archivada: se sigue evaluando; puedes quitarla en el editor.",
   unidad_distinta:
