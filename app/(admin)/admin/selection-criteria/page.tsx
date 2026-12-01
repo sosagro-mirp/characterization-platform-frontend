@@ -38,6 +38,8 @@ export default function SelectionCriteriaPage() {
   const [error, setError] = useState<string | null>(null);
   // Aviso de catálogos aparte: la recarga de la lista no debe borrarlo.
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  // Aviso de borradores aparte: ni comparte ni borra el de la lista de criterios.
+  const [draftsError, setDraftsError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [editing, setEditing] = useState<CriterionView | "new" | null>(null);
   const [history, setHistory] = useState<CriterionView | null>(null);
@@ -63,9 +65,14 @@ export default function SelectionCriteriaPage() {
   useEffect(load, [load]);
   const loadDrafts = useCallback(() => {
     listDrafts("open")
-      .then(setDrafts)
+      .then((d) => {
+        setDrafts(d);
+        setDraftsError(null);
+      })
       .catch((e) =>
-        setError(e instanceof Error ? e.message : "No se pudieron cargar los borradores."),
+        setDraftsError(
+          e instanceof Error ? e.message : "No se pudieron cargar los borradores.",
+        ),
       );
   }, []);
   useEffect(loadDrafts, [loadDrafts]);
@@ -175,6 +182,11 @@ export default function SelectionCriteriaPage() {
           {error}
         </p>
       )}
+      {draftsError && (
+        <p role="alert" className="rounded-lg bg-[var(--danger-bg)] px-3 py-2 text-sm text-[var(--danger-fg)]">
+          {draftsError}
+        </p>
+      )}
       {catalogError && (
         <p role="alert" className="rounded-lg bg-[var(--danger-bg)] px-3 py-2 text-sm text-[var(--danger-fg)]">
           {catalogError}
@@ -192,6 +204,10 @@ export default function SelectionCriteriaPage() {
           drafts={drafts}
           criteria={criteria}
           onEdit={setEditingDraft}
+          onReload={() => {
+            load();
+            loadDrafts();
+          }}
           onChanged={(message) => {
             setStatus(message);
             load();

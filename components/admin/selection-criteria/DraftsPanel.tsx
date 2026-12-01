@@ -8,7 +8,7 @@ import {
   draftOrigin,
 } from "@/lib/selection-criteria/drafts";
 import type { CriterionView, DraftView } from "@/lib/selection-criteria/types";
-import { listDrafts } from "@/services/selection-criteria.service";
+import { getCriterion, listDrafts } from "@/services/selection-criteria.service";
 import { DiscardDraftDialog, DraftReviewDialog } from "./DraftReviewDialog";
 import { ghostButton, secondaryButton } from "./ModalShell";
 
@@ -20,14 +20,24 @@ export function DraftsPanel({
   criteria,
   onEdit,
   onChanged,
+  onReload,
 }: {
   drafts: DraftView[];
-  /** Criterios cargados (con archivados), para comparar contra lo vigente. */
+  /**
+   * Criterios que la página muestra (los archivados solo con «Mostrar
+   * archivados»), para comparar contra lo vigente. Si falta el vigente de un
+   * borrador (p. ej. está archivado), la revisión lo consulta por id.
+   */
   criteria: CriterionView[];
   onEdit: (draft: DraftView) => void;
   onChanged: (message: string) => void;
+  /** Recarga criterios y borradores tras un 409 o 400 al publicar o descartar. */
+  onReload: () => void;
 }) {
-  const [reviewing, setReviewing] = useState<DraftView | null>(null);
+  const [reviewing, setReviewing] = useState<{
+    draft: DraftView;
+    current: CriterionView | null;
+  } | null>(null);
   const [discarding, setDiscarding] = useState<DraftView | null>(null);
   const [closed, setClosed] = useState<DraftView[] | null>(null);
   const [showClosed, setShowClosed] = useState(false);
@@ -50,6 +60,29 @@ export function DraftsPanel({
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo cargar el historial.");
     }
+  };
+
+  // La lista se recarga tras un fallo: el diálogo abierto se pone al día con
+  // la versión que llegue (o conserva la que tenía si el borrador se cerró).
+  const fresh = (d: DraftView) => drafts.find((x) => x.draftId === d.draftId) ?? d;
+
+  const review = async (d: DraftView) => {
+    setError(null);
+    let current: CriterionView | null = null;
+    if (d.criterionId !== null) {
+      current = criteria.find((c) => c.criterionId === d.criterionId) ?? null;
+      if (!current) {
+        try {
+          current = await getCriterion(d.criterionId);
+        } catch (e) {
+          setError(
+            e instanceof Error ? e.message : "No se pudo cargar el criterio vigente.",
+          );
+          return;
+        }
+      }
+    }
+    setReviewing({ draft: d, current });
   };
 
   const done = (message: string) => {
@@ -107,7 +140,7 @@ export function DraftsPanel({
                   ))}
                 </div>
                 <div className="flex shrink-0 gap-1.5">
-                  <button type="button" onClick={() => setReviewing(d)} className={secondaryButton}>
+                  <button type="button" onClick={() => void review(d)} className={secondaryButton}>
                     Revisar
                   </button>
                   {actions.edit && (
@@ -153,20 +186,22 @@ export function DraftsPanel({
 
       {reviewing && (
         <DraftReviewDialog
-          draft={reviewing}
-          current={criteria.find((c) => c.criterionId === reviewing.criterionId) ?? null}
+          draft={fresh(reviewing.draft)}
+          current={reviewing.current}
           onEdit={(d) => {
             setReviewing(null);
             onEdit(d);
           }}
           onChanged={done}
+          onFailed={onReload}
           onClose={() => setReviewing(null)}
         />
       )}
       {discarding && (
         <DiscardDraftDialog
-          draft={discarding}
+          draft={fresh(discarding)}
           onDone={done}
+          onFailed={onReload}
           onClose={() => setDiscarding(null)}
         />
       )}

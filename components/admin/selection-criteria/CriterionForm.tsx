@@ -426,9 +426,13 @@ export function CriterionForm({
           </button>
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor={`${id}-note`} className="block text-xs font-medium">
-            Nota del borrador (opcional)
+        {/* Solo cuenta al guardar como borrador: plegada, para no confundir el guardado directo. */}
+        <details className="space-y-1" open={!!draft}>
+          <summary className="cursor-pointer text-xs font-medium">
+            Nota para «Guardar como borrador» (opcional)
+          </summary>
+          <label htmlFor={`${id}-note`} className="sr-only">
+            Nota del borrador
           </label>
           <textarea
             id={`${id}-note`}
@@ -440,10 +444,10 @@ export function CriterionForm({
             className={inputClass}
           />
           <p id={`${id}-note-help`} className="text-[11px] text-[var(--text-muted)]">
-            Por qué se propone el cambio. Solo se guarda con un borrador; no pongas
-            datos personales.
+            Por qué se propone el cambio. Solo se guarda con un borrador; el guardado
+            directo la ignora. No pongas datos personales.
           </p>
-        </div>
+        </details>
 
         {openDraft && !draft && (
           <p role="status" className="text-[11px] text-[var(--warning-fg)]">

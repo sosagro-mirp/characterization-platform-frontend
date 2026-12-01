@@ -75,10 +75,13 @@ export function DraftConfirmDialog({
 export function DiscardDraftDialog({
   draft,
   onDone,
+  onFailed,
   onClose,
 }: {
   draft: DraftView;
   onDone: (message: string) => void;
+  /** Tras un fallo (409, 400…): que la lista se ponga al día. */
+  onFailed?: () => void;
   onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -91,6 +94,7 @@ export function DiscardDraftDialog({
       onDone(`Borrador «${draft.definition.name}» descartado.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo descartar.");
+      onFailed?.();
     } finally {
       setBusy(false);
     }
@@ -118,6 +122,7 @@ export function DraftReviewDialog({
   current,
   onEdit,
   onChanged,
+  onFailed,
   onClose,
 }: {
   draft: DraftView;
@@ -125,6 +130,8 @@ export function DraftReviewDialog({
   current: CriterionView | null;
   onEdit: (draft: DraftView) => void;
   onChanged: (message: string) => void;
+  /** Tras un fallo al publicar o descartar: que la lista se ponga al día. */
+  onFailed?: () => void;
   onClose: () => void;
 }) {
   const [confirm, setConfirm] = useState<"publish" | "discard" | null>(null);
@@ -150,6 +157,7 @@ export function DraftReviewDialog({
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo publicar.");
+      onFailed?.();
     } finally {
       setBusy(false);
     }
@@ -251,6 +259,7 @@ export function DraftReviewDialog({
         <DiscardDraftDialog
           draft={draft}
           onDone={onChanged}
+          onFailed={onFailed}
           onClose={() => setConfirm(null)}
         />
       )}

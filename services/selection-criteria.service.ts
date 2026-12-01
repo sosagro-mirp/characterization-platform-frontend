@@ -21,6 +21,13 @@ export function listCriteria(includeArchived = false): Promise<CriterionView[]> 
   );
 }
 
+/** Un criterio por id, también archivado (la revisión de un borrador lo necesita). */
+export function getCriterion(criterionId: string): Promise<CriterionView> {
+  return apiClient.get<CriterionView>(`/api/selection-criteria/${criterionId}`, {
+    cache: "no-store",
+  });
+}
+
 /** Spec 115: campos de la ficha con operadores y valores. */
 export function listRecordFields(): Promise<FieldMeta[]> {
   return apiClient.get<FieldMeta[]>("/api/selection-criteria/fields", {

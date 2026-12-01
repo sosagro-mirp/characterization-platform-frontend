@@ -184,7 +184,8 @@ export function diffDraft(
   for (const c of added) out.push(`Condición nueva: ${line(c)}`);
   for (const c of removed) out.push(`Condición quitada: ${line(c)}`);
 
-  // En `fallback` el orden importa: mismas condiciones en otro orden es un cambio.
+  // El orden de las condiciones siempre cuenta (D116, «sí el de las condiciones»):
+  // las mismas condiciones en otro orden son un cambio, sea cual sea la combinación.
   if (
     added.length === 0 &&
     removed.length === 0 &&
