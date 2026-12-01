@@ -130,6 +130,12 @@ export function diffSummaries(
   const after = new Set(cur.conditions);
   for (const c of cur.conditions) if (!before.has(c)) out.push(`Condición nueva: ${c}`);
   for (const c of prev.conditions) if (!after.has(c)) out.push(`Condición quitada: ${c}`);
+  // En `fallback` el orden importa: mismas condiciones en otro orden es un cambio.
+  const sameSet =
+    prev.conditions.length === cur.conditions.length &&
+    prev.conditions.every((c) => after.has(c));
+  if (sameSet && prev.conditions.some((c, i) => c !== cur.conditions[i]))
+    out.push("Cambió el orden de las condiciones");
   if (prev.archived !== cur.archived)
     out.push(cur.archived ? "Se archivó" : "Se restauró");
   return out;
