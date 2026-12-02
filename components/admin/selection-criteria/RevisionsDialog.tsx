@@ -5,6 +5,7 @@ import { useRecordFields } from "@/hooks/useRecordFields";
 import {
   buildLookup,
   diffSummaries,
+  revisionOrigin,
   summarizeDefinition,
   type RevisionDefinition,
 } from "@/lib/selection-criteria/revision-summary";
@@ -60,6 +61,9 @@ export function RevisionsDialog({
                 {d.archived ? " · archivado" : ""}
               </p>
               <p>{sum.header}</p>
+              {revisionOrigin(d) && (
+                <p className="text-[var(--text-muted)]">{revisionOrigin(d)}</p>
+              )}
               <p className="text-[var(--text-muted)]">
                 {sum.combination} · {sum.scope}
               </p>

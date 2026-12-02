@@ -33,7 +33,10 @@ export function ModalShell({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      // `close` sube por React desde un diálogo anidado: solo cuenta el propio.
+      onClose={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className={`m-auto max-h-[90vh] w-full ${wide ? "max-w-4xl" : "max-w-xl"} overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-5 text-[var(--text-primary)] shadow-xl overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/40`}
     >
       <div className="mb-4 flex items-start justify-between gap-4">
