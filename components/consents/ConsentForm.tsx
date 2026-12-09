@@ -23,6 +23,8 @@ interface ConsentFormProps {
   /** Nombre ya conocido del encuestado (flujo "Buscar encuestado"), si aplica. */
   defaultRespondentName?: string;
   onAccepted?: (record: ConsentRecord) => void;
+  /** Spec 105: avisa al contenedor (modal) si hay datos sin enviar o un envío en curso. */
+  onStateChange?: (state: { dirty: boolean; submitting: boolean }) => void;
 }
 
 /**
@@ -37,6 +39,7 @@ export default function ConsentForm({
   onCaptured,
   defaultRespondentName,
   onAccepted,
+  onStateChange,
 }: ConsentFormProps) {
   const [document, setDocument] = useState<ConsentDocument | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +52,17 @@ export default function ConsentForm({
   const [acceptedAudio, setAcceptedAudio] = useState(false);
   const [acceptedVideo, setAcceptedVideo] = useState(false);
   const [acceptedFollowUpContact, setAcceptedFollowUpContact] = useState(false);
+
+  const dirty =
+    respondentName !== (defaultRespondentName ?? "") ||
+    acceptedDataProcessing ||
+    acceptedPhoto ||
+    acceptedAudio ||
+    acceptedVideo ||
+    acceptedFollowUpContact;
+  useEffect(() => {
+    onStateChange?.({ dirty, submitting });
+  }, [dirty, submitting, onStateChange]);
 
   useEffect(() => {
     getActiveConsentDocument()

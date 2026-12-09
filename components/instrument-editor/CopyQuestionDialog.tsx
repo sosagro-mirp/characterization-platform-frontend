@@ -5,6 +5,7 @@ import { InstrumentListItem, QuestionDetail, SectionSummary } from "@/app/(admin
 import { getInstruments } from "@/services/instruments.service";
 import { getSections } from "@/services/sections.service";
 import { useInstrumentEditorStore } from "@/store/useInstrumentEditorStore";
+import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
 
 interface CopyQuestionDialogProps {
   question: QuestionDetail | null;
@@ -98,42 +99,50 @@ export default function CopyQuestionDialog({ question, onClose }: CopyQuestionDi
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={handleClose} aria-hidden="true" />
-      <div className="relative z-10 w-full max-w-sm rounded-md border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
-        {result ? (
+    <Dialog
+      open
+      onClose={handleClose}
+      title={result ? "Pregunta copiada" : "Copiar a otro instrumento"}
+      description={
+        result ? (
           <>
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              Pregunta copiada
-            </h2>
-            <p className="mt-2 text-sm text-[var(--text-muted)]">
-              Se copió a <strong>{result.instrumentName}</strong>, sección{" "}
-              <strong>{result.sectionName}</strong>.
-            </p>
-            {hasCondition && (
-              <p className="mt-2 text-xs text-[var(--warning-fg)]">
-                La condición de visibilidad de la pregunta original no viajó a la copia.
-              </p>
-            )}
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                onClick={handleClose}
-                className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--brand-hover)] transition-colors"
-              >
-                Cerrar
-              </button>
-            </div>
+            Se copió a <strong>{result.instrumentName}</strong>, sección{" "}
+            <strong>{result.sectionName}</strong>.
           </>
         ) : (
-          <form onSubmit={handleSubmit}>
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              Copiar a otro instrumento
-            </h2>
-            <p className="mt-2 text-sm text-[var(--text-muted)]">
-              Copia &quot;{question.text}&quot; con sus opciones al final de la sección que elijas.
-              La pregunta original no se modifica.
+          <>
+            Copia &quot;{question.text}&quot; con sus opciones al final de la sección que elijas.
+            La pregunta original no se modifica.
+          </>
+        )
+      }
+      closedBy="any"
+      size="sm"
+      onCancel={(e) => {
+        if (submitting) e.preventDefault();
+      }}
+    >
+      {result ? (
+        <>
+          {hasCondition && (
+            <p className="mt-2 text-xs text-[var(--warning-fg)]">
+              La condición de visibilidad de la pregunta original no viajó a la copia.
             </p>
+          )}
+          <div className="mt-6 flex justify-end">
+            <button
+              type="button"
+              onClick={handleClose}
+              {...dialogAutoFocus}
+              className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-[var(--brand-foreground)] hover:bg-[var(--brand-hover)] transition-colors"
+            >
+              Cerrar
+            </button>
+          </div>
+        </>
+      ) : (
+        <form onSubmit={handleSubmit}>
+
 
             {hasCondition && (
               <p className="mt-3 rounded-md bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--warning-fg)]">
@@ -151,7 +160,8 @@ export default function CopyQuestionDialog({ question, onClose }: CopyQuestionDi
                   required
                   value={selectedInstrumentId}
                   onChange={(e) => setSelectedInstrumentId(e.target.value)}
-                  disabled={submitting || loadingInstruments}
+                  disabled={submitting}
+                  {...dialogAutoFocus}
                   className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)] disabled:opacity-50"
                 >
                   <option value="">
@@ -207,14 +217,13 @@ export default function CopyQuestionDialog({ question, onClose }: CopyQuestionDi
               <button
                 type="submit"
                 disabled={submitting || !selectedSectionId}
-                className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--brand-hover)] transition-colors disabled:opacity-50"
+                className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-[var(--brand-foreground)] hover:bg-[var(--brand-hover)] transition-colors disabled:opacity-50"
               >
                 {submitting ? "Copiando…" : "Copiar"}
               </button>
             </div>
-          </form>
-        )}
-      </div>
-    </div>
+        </form>
+      )}
+    </Dialog>
   );
 }

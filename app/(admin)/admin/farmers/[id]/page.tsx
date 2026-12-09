@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
 import { FarmerDetail, UpdateFarmerRequest, UpdateFarmRequest } from "@/app/(admin)/types";
@@ -221,7 +221,7 @@ export default function EditFarmerPage() {
       ? farmName !== (farmer.farm.name ?? "") ||
         vereda !== (farmer.farm.vereda ?? "") ||
         altitude !== (farmer.farm.altitude != null ? String(farmer.farm.altitude) : "") ||
-        [...selectedCropIds].sort().join() !==
+        selectedCropIds.toSorted().join() !==
           (farmer.farm.crops ?? []).map((c) => c.cropId).sort().join()
       : false);
 
@@ -509,12 +509,15 @@ function Field({
   className?: string;
   required?: boolean;
 }) {
+  const controlId = useId();
   return (
     <div className={className}>
-      <label className="mb-1.5 block text-xs text-[var(--text-muted)]">
+      <label htmlFor={controlId} className="mb-1.5 block text-xs text-[var(--text-muted)]">
         {label} {required && <span className="text-[var(--danger-fg)]">*</span>}
       </label>
-      {children}
+      {isValidElement<{ id?: string }>(children)
+        ? cloneElement(children, { id: controlId })
+        : children}
     </div>
   );
 }

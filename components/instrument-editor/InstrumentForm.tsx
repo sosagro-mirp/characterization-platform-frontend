@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import {
   ActorTypeSummary,
@@ -54,6 +54,7 @@ export default function InstrumentForm({
   instrumentId,
   mediaTypesPresent = [],
 }: InstrumentFormProps) {
+  const fieldId = useId();
   const [name, setName] = useState(initialValues?.name ?? "");
   const [version, setVersion] = useState(initialValues?.version ?? 1);
   const [publishDate, setPublishDate] = useState(
@@ -229,11 +230,12 @@ export default function InstrumentForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="mb-1.5 block text-xs text-[var(--text-muted)]">
+        <label htmlFor={`${fieldId}-name`} className="mb-1.5 block text-xs text-[var(--text-muted)]">
           Nombre
         </label>
         <input
           type="text"
+          id={`${fieldId}-name`}
           required
           maxLength={255}
           value={name}
@@ -245,11 +247,12 @@ export default function InstrumentForm({
 
       <div className="flex gap-4">
         <div className="flex-1">
-          <label className="mb-1.5 block text-xs text-[var(--text-muted)]">
+          <label htmlFor={`${fieldId}-version`} className="mb-1.5 block text-xs text-[var(--text-muted)]">
             Versión
           </label>
           <input
             type="number"
+          id={`${fieldId}-version`}
             required
             min={1}
             value={version}
@@ -259,11 +262,12 @@ export default function InstrumentForm({
           />
         </div>
         <div className="flex-1">
-          <label className="mb-1.5 block text-xs text-[var(--text-muted)]">
+          <label htmlFor={`${fieldId}-date`} className="mb-1.5 block text-xs text-[var(--text-muted)]">
             Fecha de publicación
           </label>
           <input
             type="date"
+          id={`${fieldId}-date`}
             required
             value={publishDate}
             onChange={(e) => setPublishDate(e.target.value)}

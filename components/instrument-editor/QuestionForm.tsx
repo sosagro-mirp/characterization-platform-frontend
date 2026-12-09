@@ -50,6 +50,7 @@ export default function QuestionForm({
   );
   const [isSensitive, setIsSensitive] = useState(question.isSensitive ?? false);
   const sensitiveId = useId();
+  const fieldId = useId();
   const [isKeyQuestion, setIsKeyQuestion] = useState(question.isKeyQuestion);
   const [conditionQuestionId, setConditionQuestionId] = useState<string>(
     question.conditionQuestionId ?? ""
@@ -60,9 +61,9 @@ export default function QuestionForm({
   const [showTypeWarning, setShowTypeWarning] = useState(false);
   const [pendingTypeId, setPendingTypeId] = useState<string | null>(null);
 
-  const orderedQuestions = [...sections]
-    .sort((a, b) => a.order - b.order)
-    .flatMap((s) => [...s.questions].sort((a, b) => a.order - b.order));
+  const orderedQuestions = sections
+    .toSorted((a, b) => a.order - b.order)
+    .flatMap((s) => s.questions.toSorted((a, b) => a.order - b.order));
   const currentIdx = orderedQuestions.findIndex(
     (q) => q.questionId === question.questionId
   );
@@ -186,10 +187,11 @@ export default function QuestionForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">
+        <label htmlFor={`${fieldId}-text`} className="block text-sm font-medium text-[var(--text-primary)] mb-1">
           Texto de la pregunta
         </label>
         <textarea
+          id={`${fieldId}-text`}
           rows={3}
           maxLength={255}
           value={text}
@@ -200,10 +202,11 @@ export default function QuestionForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">
+        <label htmlFor={`${fieldId}-type`} className="block text-sm font-medium text-[var(--text-primary)] mb-1">
           Tipo de pregunta
         </label>
         <select
+          id={`${fieldId}-type`}
           value={typeId}
           disabled={hasResponses}
           onChange={(e) => handleTypeChange(e.target.value)}
@@ -326,10 +329,11 @@ export default function QuestionForm({
           </div>
           <div className="space-y-3 p-3.5">
           <div>
-            <label className="block text-xs text-[var(--text-muted)] mb-1">
+            <label htmlFor={`${fieldId}-cond-q`} className="block text-xs text-[var(--text-muted)] mb-1">
               Mostrar solo si la respuesta a…
             </label>
             <select
+              id={`${fieldId}-cond-q`}
               value={conditionQuestionId}
               onChange={(e) => {
                 const newId = e.target.value;
@@ -350,12 +354,12 @@ export default function QuestionForm({
           </div>
           {conditionQuestionId && (
             <div>
-              <label className="block text-xs text-[var(--text-muted)] mb-1">
+              <label id={`${fieldId}-cond-v-label`} htmlFor={`${fieldId}-cond-v`} className="block text-xs text-[var(--text-muted)] mb-1">
                 …es igual a (valor de condición)
               </label>
 
               {conditionTypeName === "yes_no" && (
-                <div className="flex gap-3">
+                <div className="flex gap-3" role="radiogroup" aria-labelledby={`${fieldId}-cond-v-label`}>
                   {[
                     { label: "Sí", value: "true" },
                     { label: "No", value: "false" },
@@ -380,6 +384,7 @@ export default function QuestionForm({
 
               {["single_choice", "likert", "compliance"].includes(conditionTypeName) && (
                 <select
+                  id={`${fieldId}-cond-v`}
                   value={conditionValue}
                   onChange={(e) => {
                     const newVal = e.target.value;
@@ -399,6 +404,7 @@ export default function QuestionForm({
 
               {conditionTypeName === "numeric" && (
                 <input
+                  id={`${fieldId}-cond-v`}
                   type="number"
                   value={conditionValue}
                   onChange={(e) => setConditionValue(e.target.value)}
@@ -409,6 +415,7 @@ export default function QuestionForm({
 
               {(conditionTypeName === "open_text" || conditionTypeName === "") && (
                 <input
+                  id={`${fieldId}-cond-v`}
                   type="text"
                   maxLength={50}
                   value={conditionValue}

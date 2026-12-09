@@ -14,6 +14,7 @@ import type { DocumentCollisionInfo } from "@/app/(admin)/types";
 import type { SurveyResponsesResult } from "@/app/(admin)/types";
 import { formatResponseValue } from "@/lib/responses/formatResponseValue";
 import CollisionResolutionDialog from "@/components/admin/public-submissions/CollisionResolutionDialog";
+import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
 import {
   ProcessPreviewPanel,
   type ProcessDecision,
@@ -22,6 +23,7 @@ import {
   buildProcessBody,
   describeProcessResult,
 } from "@/lib/public-submissions/processPreview";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -337,12 +339,14 @@ export default function PublicSubmissionDetailPage({ params }: PageProps) {
       </div>
 
       <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+        <TableRegion label="Respuestas del envío">
         <table className="w-full text-xs">
+          <caption className="sr-only">Respuestas del envío</caption>
           <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             <tr>
-              <th className="px-3 py-2.5 text-left">Sección</th>
-              <th className="px-3 py-2.5 text-left">Pregunta</th>
-              <th className="px-3 py-2.5 text-left">Respuesta</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Sección</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Pregunta</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Respuesta</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
@@ -359,6 +363,7 @@ export default function PublicSubmissionDetailPage({ params }: PageProps) {
             ))}
           </tbody>
         </table>
+        </TableRegion>
       </div>
 
       {collision && (
@@ -371,36 +376,32 @@ export default function PublicSubmissionDetailPage({ params }: PageProps) {
       )}
 
       {showDiscardConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          open
+          onClose={() => setShowDiscardConfirm(false)}
+          title="¿Descartar este envío?"
+          titleClassName="text-lg font-bold text-text-primary"
+          description="El envío saldrá de la bandeja de pendientes. Sus respuestas se conservan — esto no las borra."
         >
-          <div className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-text-primary">¿Descartar este envío?</h3>
-            <p className="mt-3 text-sm text-text-muted">
-              El envío saldrá de la bandeja de pendientes. Sus respuestas se conservan
-              — esto no las borra.
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowDiscardConfirm(false)}
-                className="rounded-lg border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-text-primary hover:bg-surface-muted transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={actionState === "discarding"}
-                onClick={() => void handleDiscard()}
-                className="rounded-lg bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-colors disabled:opacity-50"
-              >
-                {actionState === "discarding" ? "Descartando…" : "Descartar"}
-              </button>
-            </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setShowDiscardConfirm(false)}
+              {...dialogAutoFocus}
+              className="rounded-lg border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-text-primary hover:bg-surface-muted transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={actionState === "discarding"}
+              onClick={() => void handleDiscard()}
+              className="rounded-lg bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-[var(--danger-foreground)] hover:opacity-90 transition-colors disabled:opacity-50"
+            >
+              {actionState === "discarding" ? "Descartando…" : "Descartar"}
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

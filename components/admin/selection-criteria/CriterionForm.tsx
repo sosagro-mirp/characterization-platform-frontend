@@ -265,7 +265,7 @@ export function CriterionForm({
           ref={summaryRef}
           tabIndex={-1}
           role="alert"
-          className="focus:outline-none"
+          className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
         >
           {(showErrors || serverError) && (
             <div className="rounded-lg bg-[var(--danger-bg)] px-3 py-2 text-xs text-[var(--danger-fg)]">

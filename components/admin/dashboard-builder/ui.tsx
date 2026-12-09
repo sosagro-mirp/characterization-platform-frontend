@@ -16,7 +16,7 @@ export const secondaryButton =
 export const ghostButton =
   "inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-[var(--text-primary)] hover:bg-[var(--surface-muted)] disabled:opacity-40 disabled:cursor-not-allowed";
 export const dangerButton =
-  "inline-flex items-center gap-2 rounded-md bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-white hover:opacity-90";
+  "inline-flex items-center gap-2 rounded-md bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-[var(--danger-foreground)] hover:opacity-90";
 
 /** Mensaje legible de un error de la API (incluye el detalle de fuentes bloqueadas). */
 export function errorMessage(err: unknown, fallback: string): string {

@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div className="animate-pulse">
+    <div className="motion-safe:animate-pulse">
       <div className="mb-4 h-4 w-32 rounded bg-[var(--surface-muted)]" />
 
       <div className="mb-6 flex items-center justify-between">

@@ -37,6 +37,7 @@ import {
   getSelectionSummary,
   type SelectionSummary,
 } from "@/services/unit-selections.service";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 const selectClass =
   "rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]";
@@ -609,14 +610,16 @@ export default function ProductionUnitsPage() {
                     Todas las encuestas están asociadas a una finca.
                   </p>
                 ) : (
+                  <TableRegion label="Encuestas de la unidad productiva">
                   <table className="w-full text-xs">
+                    <caption className="sr-only">Encuestas de la unidad productiva</caption>
                     <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                       <tr>
-                        <th className="px-3 py-2.5 text-left">Encuesta</th>
-                        <th className="px-3 py-2.5 text-left">Encuestado</th>
-                        <th className="px-3 py-2.5 text-left">Origen</th>
-                        <th className="px-3 py-2.5 text-left">Respuestas</th>
-                        <th className="px-3 py-2.5 text-left">Motivo</th>
+                        <th scope="col" className="px-3 py-2.5 text-left">Encuesta</th>
+                        <th scope="col" className="px-3 py-2.5 text-left">Encuestado</th>
+                        <th scope="col" className="px-3 py-2.5 text-left">Origen</th>
+                        <th scope="col" className="px-3 py-2.5 text-left">Respuestas</th>
+                        <th scope="col" className="px-3 py-2.5 text-left">Motivo</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
@@ -642,6 +645,7 @@ export default function ProductionUnitsPage() {
                       ))}
                     </tbody>
                   </table>
+                  </TableRegion>
                 )}
               </div>
             )}

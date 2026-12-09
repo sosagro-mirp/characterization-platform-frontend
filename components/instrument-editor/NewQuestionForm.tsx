@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useInstrumentEditorStore } from "@/store/useInstrumentEditorStore";
 import { SystemFieldSelect } from "./SystemFieldSelect";
 
@@ -24,6 +24,7 @@ interface NewQuestionFormProps {
 }
 
 export default function NewQuestionForm({ sectionId }: NewQuestionFormProps) {
+  const fieldId = useId();
   const { questionTypes, sections, addQuestion, setSelection } =
     useInstrumentEditorStore();
 
@@ -75,10 +76,11 @@ export default function NewQuestionForm({ sectionId }: NewQuestionFormProps) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">
+        <label htmlFor={`${fieldId}-text`} className="block text-sm font-medium text-[var(--text-primary)] mb-1">
           Texto de la pregunta <span className="text-[var(--danger-fg)]">*</span>
         </label>
         <textarea
+          id={`${fieldId}-text`}
           rows={3}
           maxLength={255}
           required
@@ -90,10 +92,11 @@ export default function NewQuestionForm({ sectionId }: NewQuestionFormProps) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">
+        <label htmlFor={`${fieldId}-type`} className="block text-sm font-medium text-[var(--text-primary)] mb-1">
           Tipo de pregunta <span className="text-[var(--danger-fg)]">*</span>
         </label>
         <select
+          id={`${fieldId}-type`}
           required
           value={typeId}
           onChange={(e) => {

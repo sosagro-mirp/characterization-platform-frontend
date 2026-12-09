@@ -152,7 +152,7 @@ export default function EditUserPage() {
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="shrink-0 rounded-md bg-[var(--danger-fg)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+            className="shrink-0 rounded-md bg-[var(--danger-fg)] px-4 py-2 text-sm font-semibold text-[var(--danger-foreground)] hover:opacity-90 transition-opacity"
           >
             Eliminar usuario
           </button>

@@ -15,6 +15,8 @@ interface RoleSelectProps {
   disabled?: boolean;
   required?: boolean;
   id?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }
 
 export default function RoleSelect({
@@ -24,10 +26,14 @@ export default function RoleSelect({
   disabled,
   required,
   id,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: RoleSelectProps) {
   return (
     <select
       id={id}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
       required={required}
       disabled={disabled}
       value={value}
