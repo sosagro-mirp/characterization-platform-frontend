@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
 import { FarmerDeletionPreview } from "@/app/(admin)/types";
 import { getFarmerDeletionPreview } from "@/services/farmers.service";
 import {
@@ -70,21 +71,17 @@ export default function DeleteFarmerDialog({
     !!preview && !blocked && isDeletionConfirmed(typed, preview);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/40"
-        onClick={onCancel}
-        aria-hidden="true"
-      />
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-[var(--surface)] p-6 shadow-xl">
-        <h2 className="text-base font-semibold text-[var(--text-primary)]">
-          Eliminar agricultor
-        </h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          Esta acción es irreversible: borra al agricultor y todos sus datos de
-          campo asociados.
-        </p>
-
+    <Dialog
+      open
+      onClose={onCancel}
+      onCancel={(e) => {
+        // Mientras borra no se puede cerrar con Esc ni clic fuera.
+        if (deleting) e.preventDefault();
+      }}
+      closedBy="any"
+      title="Eliminar agricultor"
+      description="Esta acción es irreversible: borra al agricultor y todos sus datos de campo asociados."
+    >
         {loadingPreview && (
           <p className="mt-4 text-sm text-[var(--text-muted)]">
             Calculando qué se va a borrar…
@@ -153,6 +150,7 @@ export default function DeleteFarmerDialog({
           <button
             type="button"
             onClick={onCancel}
+            {...dialogAutoFocus}
             className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-colors"
           >
             Cancelar
@@ -166,7 +164,6 @@ export default function DeleteFarmerDialog({
             {deleting ? "Eliminando…" : "Sí, eliminar"}
           </button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

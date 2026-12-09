@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/lib/apiClient";
+import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
 import {
   getFarmerDiscrepancies,
   resolveDiscrepancy,
@@ -180,40 +181,42 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
       </ul>
 
       {pending && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={pending.action === "apply" ? "Confirmar cambio" : "Confirmar descarte"}
+        <Dialog
+          open
+          onClose={() => setPending(null)}
+          // Mientras procesa no se puede cerrar con Esc.
+          onCancel={(e) => {
+            if (busy) e.preventDefault();
+          }}
+          title={pending.action === "apply" ? "Confirmar cambio" : "Confirmar descarte"}
+          description={
+            pending.action === "apply"
+              ? applyConfirmationText(pending.discrepancy, {
+                  farmFarmerCount: pending.discrepancy.farmFarmerCount,
+                })
+              : `¿Descartar la diferencia en ${humanizeDiscrepancyField(pending.discrepancy.field).toLowerCase()}? El dato guardado no cambia.`
+          }
         >
-          <div className="w-full max-w-md space-y-4 rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] p-5">
-            <p className="text-sm text-[var(--text-primary)]">
-              {pending.action === "apply"
-                ? applyConfirmationText(pending.discrepancy, {
-                    farmFarmerCount: pending.discrepancy.farmFarmerCount,
-                  })
-                : `¿Descartar la diferencia en ${humanizeDiscrepancyField(pending.discrepancy.field).toLowerCase()}? El dato guardado no cambia.`}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setPending(null)}
-                className="rounded-md border border-[var(--border)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={confirm}
-                className="rounded-md bg-[var(--brand)] px-4 py-2 text-xs font-medium text-[var(--brand-foreground)] hover:bg-[var(--brand-hover)] disabled:opacity-50"
-              >
-                {busy ? "Procesando…" : pending.action === "apply" ? "Aplicar" : "Descartar"}
-              </button>
-            </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setPending(null)}
+              {...dialogAutoFocus}
+              className="rounded-md border border-[var(--border)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={confirm}
+              className="rounded-md bg-[var(--brand)] px-4 py-2 text-xs font-medium text-[var(--brand-foreground)] hover:bg-[var(--brand-hover)] disabled:opacity-50"
+            >
+              {busy ? "Procesando…" : pending.action === "apply" ? "Aplicar" : "Descartar"}
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
     </section>
   );

@@ -1,0 +1,182 @@
+"use client";
+
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
+
+/**
+ * Atributos para marcar el control con el foco inicial de un `<dialog>`.
+ *
+ * El `autoFocus` de React llama a `focus()` al montar y no deja el atributo
+ * `autofocus` en el DOM del cliente; como el nodo se monta antes de
+ * `showModal()`, ese `focus()` cae en un diálogo todavía cerrado y se pierde.
+ * `data-autofocus` lo recoge `Dialog` justo después de abrir.
+ */
+export const dialogAutoFocus = {
+  autoFocus: true,
+  "data-autofocus": "",
+} as const;
+
+type ClosedBy = "any" | "closerequest" | "none";
+
+const SIZE_CLASS = {
+  sm: "max-w-sm",
+  md: "max-w-md",
+  lg: "max-w-lg",
+  xl: "max-w-2xl",
+  "2xl": "max-w-4xl",
+} as const;
+
+export interface DialogProps {
+  open: boolean;
+  /** Se llama cuando el diálogo se cierra por `Esc`, clic fuera o `close()`. */
+  onClose: () => void;
+  title: ReactNode;
+  description?: ReactNode;
+  /**
+   * `closerequest` (por defecto): solo `Esc`. `any`: también clic fuera.
+   * `none`: solo el desarrollador cierra (úsese con confirmación en `onCancel`).
+   */
+  closedBy?: ClosedBy;
+  /**
+   * Se dispara con `Esc`, clic fuera y `requestClose()` antes de cerrar.
+   * `event.preventDefault()` mantiene el diálogo abierto (cambios sin guardar).
+   */
+  onCancel?: (event: SyntheticEvent<HTMLDialogElement>) => void;
+  size?: keyof typeof SIZE_CLASS;
+  /** Clases extra para el contenedor (relleno, ancho propio, etc.). */
+  className?: string;
+  titleClassName?: string;
+  children?: ReactNode;
+}
+
+function isOutside(e: PointerEvent, dialog: HTMLDialogElement): boolean {
+  const r = dialog.getBoundingClientRect();
+  return (
+    e.clientX < r.left ||
+    e.clientX > r.right ||
+    e.clientY < r.top ||
+    e.clientY > r.bottom
+  );
+}
+
+/**
+ * Modal sobre `<dialog>` nativo (spec 105, A1). El navegador aporta página
+ * inerte, foco contenido, capa superior, `Esc` y devolución del foco al
+ * disparador: aquí no hay `role`, `aria-modal`, trampa de foco ni manejador de
+ * `Esc`. Se abre con `showModal()` y se cierra con `close()`.
+ */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  closedBy = "closerequest",
+  onCancel,
+  size = "md",
+  className = "",
+  titleClassName = "text-base font-semibold text-[var(--text-primary)]",
+  children,
+}: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  // `close()` por la prop `open` también dispara `close`: no se reporta de vuelta.
+  const closingFromProp = useRef(false);
+  const openRef = useRef(open);
+
+  useLayoutEffect(() => {
+    openRef.current = open;
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    } else if (!open && dialog.open) {
+      closingFromProp.current = true;
+      dialog.close();
+    }
+  }, [open]);
+
+  // Si el padre desmonta el diálogo abierto, `close()` devuelve el foco al disparador.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (dialog?.open) {
+        closingFromProp.current = true;
+        dialog.close();
+      }
+    };
+  }, []);
+
+  // `closedby` es Limited availability (sin Safari): atributo + fallback de clic fuera.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    dialog.setAttribute("closedby", closedBy);
+    if (closedBy !== "any" || "closedBy" in HTMLDialogElement.prototype) return;
+
+    let pressedOutside = false;
+    const onDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e, dialog);
+    };
+    // Pulsar y soltar fuera: un arrastre de selección que termina en el fondo no cierra.
+    const onUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e, dialog)) dialog.requestClose();
+    };
+    dialog.addEventListener("pointerdown", onDown);
+    dialog.addEventListener("pointerup", onUp);
+    return () => {
+      dialog.removeEventListener("pointerdown", onDown);
+      dialog.removeEventListener("pointerup", onUp);
+    };
+  }, [closedBy]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      // `close` y `cancel` suben por React desde un diálogo anidado: solo cuenta el propio.
+      onCancel={(e) => {
+        if (e.target === e.currentTarget) onCancel?.(e);
+      }}
+      onClose={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (closingFromProp.current) {
+          closingFromProp.current = false;
+          return;
+        }
+        onClose();
+        // `cancel` + `preventDefault()` no se respeta en un `Esc` repetido sin
+        // interacción: si el padre sigue con `open`, el diálogo se reabre.
+        const dialog = e.currentTarget;
+        setTimeout(() => {
+          if (openRef.current && !dialog.open && dialog.isConnected) {
+            dialog.showModal();
+          }
+        }, 0);
+      }}
+      className={`m-auto max-h-[90vh] w-full ${SIZE_CLASS[size]} overflow-auto rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)] shadow-xl backdrop:bg-black/40 ${className}`}
+    >
+      {open && (
+        <>
+          <h1 id={titleId} className={titleClassName}>
+            {title}
+          </h1>
+          {description && (
+            <p id={descriptionId} className="mt-2 text-sm text-[var(--text-muted)]">
+              {description}
+            </p>
+          )}
+          {children}
+        </>
+      )}
+    </dialog>
+  );
+}

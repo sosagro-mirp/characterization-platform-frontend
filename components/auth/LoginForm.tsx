@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { login } from "@/services/auth.service";
 import { ApiError } from "@/lib/apiClient";
 import { isSafeRedirectPath } from "@/lib/safeRedirect";
 import { defaultRouteForRole } from "@/lib/roleRouting";
+import { focusFirstInvalid } from "@/lib/forms/focusFirstInvalid";
+import { FieldError } from "@/components/ui/FieldError";
+
+type FieldErrors = { email?: string; password?: string };
 
 export default function LoginForm() {
   const router = useRouter();
@@ -19,28 +24,34 @@ export default function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
   const [loading, setLoading] = useState(false);
 
-  function validate(): string | null {
+  function validate(): FieldErrors {
+    const errors: FieldErrors = {};
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) return "Ingresa tu correo electrónico.";
-    if (!password) return "Ingresa tu contraseña.";
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmedEmail)) {
-      return "El correo electrónico no tiene un formato válido.";
+    if (!trimmedEmail) {
+      errors.email = "Ingresa tu correo electrónico.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errors.email = "El correo electrónico no tiene un formato válido.";
     }
-    if (password.length < 8) {
-      return "La contraseña debe tener al menos 8 caracteres.";
+    if (!password) {
+      errors.password = "Ingresa tu contraseña.";
+    } else if (password.length < 8) {
+      errors.password = "La contraseña debe tener al menos 8 caracteres.";
     }
-    return null;
+    return errors;
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    const validationError = validate();
-    if (validationError) {
-      setError(validationError);
+    const errors = validate();
+    // flushSync: el foco necesita que `aria-invalid` ya esté en el DOM.
+    flushSync(() => setFieldErrors(errors));
+    if (Object.keys(errors).length > 0) {
+      focusFirstInvalid(formRef.current);
       return;
     }
     setLoading(true);
@@ -68,7 +79,7 @@ export default function LoginForm() {
     "w-full box-border border-0 border-b border-[var(--border)] bg-transparent px-0.5 py-2 font-mono text-[13.5px] text-text-primary outline-none placeholder:text-text-muted focus:border-brand disabled:opacity-60";
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col" noValidate>
+    <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col" noValidate>
       {registered && (
         <p
           role="status"
@@ -87,7 +98,8 @@ export default function LoginForm() {
         </p>
       )}
 
-      <label htmlFor="login-email" className="block mb-6">
+      <div className="mb-6">
+      <label htmlFor="login-email" className="block">
         <div className="mb-1.5 text-[11.5px] text-text-muted">Correo electrónico</div>
         <input
           id="login-email"
@@ -98,11 +110,16 @@ export default function LoginForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           disabled={loading}
+          aria-invalid={fieldErrors.email ? true : undefined}
+          aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
           className={inputClass}
         />
       </label>
+      <FieldError id="login-email-error" message={fieldErrors.email} />
+      </div>
 
-      <label htmlFor="login-password" className="block mb-8">
+      <div className="mb-8">
+      <label htmlFor="login-password" className="block">
         <div className="mb-1.5 flex items-baseline justify-between gap-2.5">
           <span className="text-[11.5px] text-text-muted">Contraseña</span>
           <button
@@ -127,9 +144,13 @@ export default function LoginForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           disabled={loading}
+          aria-invalid={fieldErrors.password ? true : undefined}
+          aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
           className={inputClass}
         />
       </label>
+      <FieldError id="login-password-error" message={fieldErrors.password} />
+      </div>
 
       <button
         type="submit"

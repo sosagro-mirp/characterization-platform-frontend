@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import InstrumentQuestionRenderer from "@/components/instrument/InstrumentQuestionRenderer";
 import SurveyCompletedCard from "@/components/instrument/SurveyCompletedCard";
+import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
 import type {
     InstrumentDraftAnswer,
     InstrumentOption,
@@ -503,37 +504,31 @@ export default function InstrumentQuestionFlow({
 
             {/* Modal de salida */}
             {showExitConfirm && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="exit-confirm-title"
+                <Dialog
+                    open
+                    onClose={() => setShowExitConfirm(false)}
+                    title="¿Salir de la encuesta?"
+                    titleClassName="text-lg font-bold text-text-primary"
+                    description="La encuesta está sin terminar y es posible que los cambios no se guarden. ¿Estás seguro de que deseas salir?"
                 >
-                    <div className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-xl">
-                        <h3 id="exit-confirm-title" className="text-lg font-bold text-text-primary">
-                            ¿Salir de la encuesta?
-                        </h3>
-                        <p className="mt-3 text-sm text-text-muted">
-                            La encuesta está sin terminar y es posible que los cambios no se guarden. ¿Estás seguro de que deseas salir?
-                        </p>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setShowExitConfirm(false)}
-                                className="rounded-lg border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-text-primary hover:bg-surface-muted transition-colors"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmExit}
-                                className="rounded-lg bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-[var(--danger-foreground)] hover:opacity-90 transition-colors"
-                            >
-                                Salir
-                            </button>
-                        </div>
+                    <div className="mt-6 flex justify-end gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setShowExitConfirm(false)}
+                            {...dialogAutoFocus}
+                            className="rounded-lg border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-text-primary hover:bg-surface-muted transition-colors"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleConfirmExit}
+                            className="rounded-lg bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-[var(--danger-foreground)] hover:opacity-90 transition-colors"
+                        >
+                            Salir
+                        </button>
                     </div>
-                </div>
+                </Dialog>
             )}
         </div>
     );

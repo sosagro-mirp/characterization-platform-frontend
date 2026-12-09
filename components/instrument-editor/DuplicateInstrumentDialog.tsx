@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { InstrumentListItem } from "@/app/(admin)/types";
 import { duplicateInstrument } from "@/services/instruments.service";
+import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
 
 interface DuplicateInstrumentDialogProps {
   instrument: InstrumentListItem | null;
@@ -61,25 +62,24 @@ export default function DuplicateInstrumentDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/40"
-        onClick={handleClose}
-        aria-hidden="true"
-      />
-      <form
-        onSubmit={handleSubmit}
-        className="relative z-10 w-full max-w-sm rounded-md border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl"
-      >
-        <h2 className="text-base font-semibold text-[var(--text-primary)]">
-          Duplicar instrumento
-        </h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
+    <Dialog
+      open
+      onClose={handleClose}
+      title="Duplicar instrumento"
+      description={
+        <>
           Se creará una copia completa de &quot;{instrument.name}&quot; con todas sus
           secciones, preguntas y opciones. La copia nace <strong>inactiva</strong> para
           que puedas revisarla antes de aplicarla en campo.
-        </p>
-
+        </>
+      }
+      closedBy="any"
+      size="sm"
+      onCancel={(e) => {
+        if (submitting) e.preventDefault();
+      }}
+    >
+      <form onSubmit={handleSubmit}>
         <div className="mt-4 flex flex-col gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-xs font-medium text-[var(--text-primary)]">Nombre</span>
@@ -90,6 +90,7 @@ export default function DuplicateInstrumentDialog({
               required
               maxLength={255}
               disabled={submitting}
+              {...dialogAutoFocus}
               className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)] disabled:opacity-50"
             />
           </label>
@@ -131,6 +132,6 @@ export default function DuplicateInstrumentDialog({
           </button>
         </div>
       </form>
-    </div>
+    </Dialog>
   );
 }

@@ -27,6 +27,7 @@ export const Navbar = () => {
   const [isOverHero, setIsOverHero] = useState(true);
   const [isSessionMenuOpen, setIsSessionMenuOpen] = useState(false);
   const sessionMenuRef = useRef<HTMLDivElement>(null);
+  const sessionTriggerRef = useRef<HTMLButtonElement>(null);
   const hydrated = useIsHydrated();
 
   const user = useAuthStore((s) => s.user);
@@ -51,7 +52,11 @@ export const Navbar = () => {
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeSessionMenu();
+      if (e.key === "Escape") {
+        closeSessionMenu();
+        // Disclosure: Esc devuelve el foco al botón que lo abrió.
+        sessionTriggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
@@ -140,10 +145,11 @@ export const Navbar = () => {
             {showSession ? (
               <div className="relative hidden lg:block" ref={sessionMenuRef}>
                 <button
+                  ref={sessionTriggerRef}
                   type="button"
-                  onClick={() => setIsSessionMenuOpen((p) => !p)}
-                  aria-haspopup="menu"
                   aria-expanded={isSessionMenuOpen}
+                  aria-controls="session-menu"
+                  onClick={() => setIsSessionMenuOpen((p) => !p)}
                   className={`inline-flex items-center gap-2 rounded-lg px-2 py-1.5 lg:text-[11px] 2xl:text-base font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${sessionHoverClass}`}
                 >
                   <span
@@ -166,12 +172,11 @@ export const Navbar = () => {
 
                 {isSessionMenuOpen && (
                   <div
-                    role="menu"
+                    id="session-menu"
                     className="absolute right-0 mt-2 w-56 rounded-lg border border-gray-200 dark:border-[#334155] bg-white dark:bg-[#0f172a] py-1.5 shadow-lg"
                   >
                     <Link
                       href="/productores"
-                      role="menuitem"
                       onClick={closeSessionMenu}
                       className="block px-4 py-2 text-sm font-medium text-gray-700 dark:text-[#f1f5f9] hover:bg-gray-50 dark:hover:bg-white/5 hover:text-brand-dark dark:hover:text-white"
                     >
@@ -180,7 +185,6 @@ export const Navbar = () => {
                     {isAdmin && (
                       <Link
                         href="/admin/instruments"
-                        role="menuitem"
                         onClick={closeSessionMenu}
                         className="block px-4 py-2 text-sm font-medium text-gray-700 dark:text-[#f1f5f9] hover:bg-gray-50 dark:hover:bg-white/5 hover:text-brand-dark dark:hover:text-white"
                       >
@@ -190,7 +194,6 @@ export const Navbar = () => {
                     <div className="my-1 border-t border-gray-100 dark:border-white/10" />
                     <button
                       type="button"
-                      role="menuitem"
                       onClick={handleLogout}
                       className="block w-full px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-[#f1f5f9] hover:bg-gray-50 dark:hover:bg-white/5 hover:text-brand-dark dark:hover:text-white"
                     >
