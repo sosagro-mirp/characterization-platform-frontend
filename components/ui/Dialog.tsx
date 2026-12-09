@@ -65,6 +65,9 @@ export interface DialogProps {
   children?: ReactNode;
 }
 
+/** Diálogos que se cierran/reabren por dentro para reordenar la capa superior: su `close` no cuenta. */
+const silentClose = new WeakSet<HTMLDialogElement>();
+
 function isOutside(e: PointerEvent, dialog: HTMLDialogElement): boolean {
   const r = dialog.getBoundingClientRect();
   return (
@@ -167,14 +170,24 @@ export function Dialog({
       }}
       onClose={(e) => {
         if (e.target !== e.currentTarget) return;
+        if (silentClose.delete(e.currentTarget)) return;
         if (closingFromProp.current) {
           closingFromProp.current = false;
           return;
         }
         const dialog = e.currentTarget;
         const reopen = () => {
+          // Los hijos abiertos (p. ej. una confirmación) quedarían bajo el padre en la
+          // capa superior: se reabren después para que vuelvan a quedar encima.
+          const nested = [...dialog.querySelectorAll<HTMLDialogElement>("dialog[open]")];
           dialog.showModal();
           dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+          for (const child of nested) {
+            silentClose.add(child);
+            child.close();
+            child.showModal();
+            child.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+          }
         };
         // `cancel` + `preventDefault()` no se respeta en un `Esc` repetido sin
         // interacción: el cierre bloqueado o vetado se revierte aquí, antes de
