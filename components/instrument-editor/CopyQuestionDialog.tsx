@@ -160,7 +160,7 @@ export default function CopyQuestionDialog({ question, onClose }: CopyQuestionDi
                   required
                   value={selectedInstrumentId}
                   onChange={(e) => setSelectedInstrumentId(e.target.value)}
-                  disabled={submitting || loadingInstruments}
+                  disabled={submitting}
                   {...dialogAutoFocus}
                   className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)] disabled:opacity-50"
                 >

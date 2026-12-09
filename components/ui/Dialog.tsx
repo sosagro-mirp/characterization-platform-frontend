@@ -68,6 +68,26 @@ export interface DialogProps {
 /** Diálogos que se cierran/reabren por dentro para reordenar la capa superior: su `close` no cuenta. */
 const silentClose = new WeakSet<HTMLDialogElement>();
 
+const FOCUSABLE =
+  'button:not(:disabled), [href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Foco inicial tras abrir: el control marcado con `data-autofocus` si está
+ * habilitado; si no (p. ej. un select deshabilitado mientras carga), el primer
+ * control enfocable, para que el foco nunca se pierda en `<body>`.
+ */
+function focusInitial(dialog: HTMLDialogElement) {
+  const marked = dialog.querySelector<HTMLElement>(
+    "[data-autofocus]:not(:disabled)",
+  );
+  if (marked) {
+    marked.focus();
+    return;
+  }
+  if (dialog.contains(document.activeElement) && document.activeElement !== dialog) return;
+  dialog.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+}
+
 function isOutside(e: PointerEvent, dialog: HTMLDialogElement): boolean {
   const r = dialog.getBoundingClientRect();
   return (
@@ -112,7 +132,7 @@ export function Dialog({
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
-      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      focusInitial(dialog);
     } else if (!open && dialog.open) {
       closingFromProp.current = true;
       dialog.close();
@@ -181,12 +201,12 @@ export function Dialog({
           // capa superior: se reabren después para que vuelvan a quedar encima.
           const nested = [...dialog.querySelectorAll<HTMLDialogElement>("dialog[open]")];
           dialog.showModal();
-          dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+          focusInitial(dialog);
           for (const child of nested) {
             silentClose.add(child);
             child.close();
             child.showModal();
-            child.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+            focusInitial(child);
           }
         };
         // `cancel` + `preventDefault()` no se respeta en un `Esc` repetido sin
