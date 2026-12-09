@@ -6,7 +6,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Controles nativos (select, date, scrollbars) en claro — spec 105. */
+  /* Controles nativos (select, date, scrollbars) en claro — spec 105 (A11y). */
   color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
