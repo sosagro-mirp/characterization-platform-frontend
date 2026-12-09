@@ -84,9 +84,11 @@ export function SelectionDialog({
     <Dialog
       open
       onClose={onClose}
+      // Guardando: un cierre a medias perdería el motivo escrito.
+      blocked={saving}
       size="lg"
       titleClassName="text-lg font-semibold text-[var(--text-primary)]"
-      title={row.name}
+      title={`Decisión sobre ${row.name}`}
       description={
         <>
           Decisión actual:{" "}

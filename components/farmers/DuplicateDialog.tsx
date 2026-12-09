@@ -23,9 +23,7 @@ export default function DuplicateDialog({
       onClose={onCancel ?? (() => {})}
       // Sin `onCancel` (o procesando) el diálogo solo se resuelve con sus botones.
       closedBy={onCancel ? "closerequest" : "none"}
-      onCancel={(e) => {
-        if (!onCancel || loading) e.preventDefault();
-      }}
+      blocked={!onCancel || loading}
       title={
         <span className="flex items-center gap-3">
           <span className="shrink-0 rounded-full bg-[var(--warning-bg)] p-2">

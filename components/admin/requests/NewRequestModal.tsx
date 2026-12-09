@@ -32,10 +32,15 @@ export default function NewRequestModal({ onClose, onCreated }: Props) {
   // Datos sin guardar (D105-2): el cierre pide confirmación en lugar de perder el texto.
   const dirty = !submitted && description.trim().length > 0;
 
-  function requestClose() {
-    if (saving) return;
-    if (dirty) setAskDiscard(true);
-    else onClose();
+  // Devuelve `false` cuando el cierre se veta (Dialog reabre al instante, antes de
+  // que la confirmación hija se abra encima).
+  function requestClose(): void | false {
+    if (saving) return false;
+    if (dirty) {
+      setAskDiscard(true);
+      return false;
+    }
+    onClose();
   }
 
   useEffect(() => {

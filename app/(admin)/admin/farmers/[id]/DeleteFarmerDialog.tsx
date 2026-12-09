@@ -74,10 +74,8 @@ export default function DeleteFarmerDialog({
     <Dialog
       open
       onClose={onCancel}
-      onCancel={(e) => {
-        // Mientras borra no se puede cerrar con Esc ni clic fuera.
-        if (deleting) e.preventDefault();
-      }}
+      // Mientras borra no se puede cerrar con Esc ni clic fuera.
+      blocked={deleting}
       closedBy="any"
       title="Eliminar agricultor"
       description="Esta acción es irreversible: borra al agricultor y todos sus datos de campo asociados."

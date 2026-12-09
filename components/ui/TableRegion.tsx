@@ -19,7 +19,7 @@ export function TableRegion({
       role="region"
       aria-label={label}
       tabIndex={0}
-      className={`overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)] ${className}`}
+      className={`overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--brand)] ${className}`}
     >
       {children}
     </div>

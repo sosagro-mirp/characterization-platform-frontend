@@ -72,7 +72,6 @@ export function LogoCarousel() {
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
-          aria-pressed={paused}
           className="inline-flex items-center gap-1.5 rounded-md border border-brand px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand-subtle-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {paused ? (

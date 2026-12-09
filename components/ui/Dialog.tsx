@@ -34,8 +34,18 @@ const SIZE_CLASS = {
 
 export interface DialogProps {
   open: boolean;
-  /** Se llama cuando el diálogo se cierra por `Esc`, clic fuera o `close()`. */
-  onClose: () => void;
+  /**
+   * Se llama cuando el diálogo se cierra por `Esc`, clic fuera o `close()`.
+   * Devolver `false` lo veta: el diálogo se reabre al instante (cambios sin
+   * guardar; pide confirmación aparte).
+   */
+  onClose: () => void | false;
+  /**
+   * El diálogo no se puede cerrar ahora (p. ej. hay una petición en curso).
+   * Bloquea `cancel` y, si el navegador cierra igual (`Esc` repetido sin
+   * interacción no dispara `cancel`), lo reabre sin llamar a `onClose`.
+   */
+  blocked?: boolean;
   title: ReactNode;
   description?: ReactNode;
   /**
@@ -78,6 +88,7 @@ export function Dialog({
   description,
   closedBy = "closerequest",
   onCancel,
+  blocked = false,
   size = "md",
   className = "",
   titleClassName = "text-base font-semibold text-[var(--text-primary)]",
@@ -89,9 +100,11 @@ export function Dialog({
   // `close()` por la prop `open` también dispara `close`: no se reporta de vuelta.
   const closingFromProp = useRef(false);
   const openRef = useRef(open);
+  const blockedRef = useRef(blocked);
 
   useLayoutEffect(() => {
     openRef.current = open;
+    blockedRef.current = blocked;
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
@@ -101,7 +114,7 @@ export function Dialog({
       closingFromProp.current = true;
       dialog.close();
     }
-  }, [open]);
+  }, [open, blocked]);
 
   // Si el padre desmonta el diálogo abierto, `close()` devuelve el foco al disparador.
   useLayoutEffect(() => {
@@ -127,7 +140,11 @@ export function Dialog({
     };
     // Pulsar y soltar fuera: un arrastre de selección que termina en el fondo no cierra.
     const onUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e, dialog)) dialog.requestClose();
+      if (pressedOutside && isOutside(e, dialog)) {
+        // `requestClose()` es reciente (Safari 18.4): sin él, `close()` directo.
+        if (typeof dialog.requestClose === "function") dialog.requestClose();
+        else dialog.close();
+      }
     };
     dialog.addEventListener("pointerdown", onDown);
     dialog.addEventListener("pointerup", onUp);
@@ -144,7 +161,9 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
       // `close` y `cancel` suben por React desde un diálogo anidado: solo cuenta el propio.
       onCancel={(e) => {
-        if (e.target === e.currentTarget) onCancel?.(e);
+        if (e.target !== e.currentTarget) return;
+        if (blockedRef.current) e.preventDefault();
+        else onCancel?.(e);
       }}
       onClose={(e) => {
         if (e.target !== e.currentTarget) return;
@@ -152,10 +171,23 @@ export function Dialog({
           closingFromProp.current = false;
           return;
         }
-        onClose();
-        // `cancel` + `preventDefault()` no se respeta en un `Esc` repetido sin
-        // interacción: si el padre sigue con `open`, el diálogo se reabre.
         const dialog = e.currentTarget;
+        const reopen = () => {
+          dialog.showModal();
+          dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+        };
+        // `cancel` + `preventDefault()` no se respeta en un `Esc` repetido sin
+        // interacción: el cierre bloqueado o vetado se revierte aquí, antes de
+        // que un diálogo hijo (p. ej. una confirmación) se abra encima.
+        if (blockedRef.current) {
+          reopen();
+          return;
+        }
+        if (onClose() === false) {
+          reopen();
+          return;
+        }
+        // Si el padre sigue con `open`, el diálogo se reabre.
         setTimeout(() => {
           if (openRef.current && !dialog.open && dialog.isConnected) {
             dialog.showModal();

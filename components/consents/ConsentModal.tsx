@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
+import ConfirmDialog from "@/components/instrument-editor/ConfirmDialog";
 import ConsentForm from "@/components/consents/ConsentForm";
 import type { ConsentPayload } from "@/lib/consents/consentSubmission";
 import type { ConsentRecord } from "@/services/consents.service";
@@ -32,17 +34,38 @@ export default function ConsentModal({
   onAccepted,
   onClose,
 }: ConsentModalProps) {
+  const [formState, setFormState] = useState({ dirty: false, submitting: false });
+  const [askDiscard, setAskDiscard] = useState(false);
+
+  // Datos sin enviar (D105-2): el cierre pide confirmación en lugar de perder
+  // el nombre y las autorizaciones. Devolver `false` reabre al instante si el
+  // navegador cierra igual (Esc repetido).
+  function requestClose(): void | false {
+    if (formState.submitting) return false;
+    if (formState.dirty) {
+      setAskDiscard(true);
+      return false;
+    }
+    onClose();
+  }
+
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={requestClose}
+      onCancel={(e) => {
+        if (formState.submitting || formState.dirty) {
+          e.preventDefault();
+          requestClose();
+        }
+      }}
       title="Consentimiento informado"
       className="relative"
       titleClassName="pr-8 text-base font-semibold text-text-primary"
     >
       <button
         type="button"
-        onClick={onClose}
+        onClick={requestClose}
         aria-label="Cerrar"
         className="absolute right-4 top-4 shrink-0 rounded-lg p-1 text-text-muted hover:bg-surface-muted transition-colors"
       >
@@ -67,8 +90,22 @@ export default function ConsentModal({
           onCaptured={onCaptured}
           defaultRespondentName={defaultRespondentName}
           onAccepted={onAccepted}
+          onStateChange={setFormState}
         />
       </div>
+
+      <ConfirmDialog
+        open={askDiscard}
+        title="¿Descartar el consentimiento?"
+        description="Hay datos sin enviar: el nombre o las autorizaciones marcadas se perderán."
+        confirmLabel="Descartar"
+        destructive
+        onCancel={() => setAskDiscard(false)}
+        onConfirm={() => {
+          setAskDiscard(false);
+          onClose();
+        }}
+      />
     </Dialog>
   );
 }

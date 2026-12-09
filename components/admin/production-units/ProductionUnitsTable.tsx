@@ -74,7 +74,7 @@ export function ProductionUnitsTable({
       role="region"
       aria-label="Unidades productivas"
       tabIndex={0}
-      className="overflow-auto rounded-md border border-[var(--border)] bg-[var(--surface)] max-h-[60vh] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
+      className="overflow-auto rounded-md border border-[var(--border)] bg-[var(--surface)] max-h-[60vh] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--brand)]"
     >
       <table className="w-full text-xs">
         <caption className="sr-only">Unidades productivas</caption>

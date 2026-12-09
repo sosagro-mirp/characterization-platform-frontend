@@ -18,9 +18,7 @@ export default function ResolveConfirmDialog({ item, onConfirm, onCancel, loadin
       title="Marcar como resuelta"
       description="¿Confirmás que ya atendiste esta solicitud y querés marcarla como resuelta?"
       // Mientras guarda no se puede cerrar con Esc (el botón Cancelar también está deshabilitado).
-      onCancel={(e) => {
-        if (loading) e.preventDefault();
-      }}
+      blocked={loading}
     >
       <blockquote className="mt-4 border-l-4 border-[var(--brand)] pl-3 text-sm text-[var(--text-primary)] bg-[var(--surface-muted)] rounded-r-md py-2 pr-3 mb-6 line-clamp-3">
         {item.description}

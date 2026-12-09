@@ -42,9 +42,7 @@ export default function RevokeConsentModal({
     <Dialog
       open
       onClose={onClose}
-      onCancel={(e) => {
-        if (saving) e.preventDefault();
-      }}
+      blocked={saving}
       title="Revocar consentimiento"
       className="relative p-0!"
       titleClassName="border-b border-[var(--border)] bg-[var(--surface-muted)] px-5 py-3.5 pr-12 text-sm font-semibold text-[var(--text-primary)]"

@@ -28,7 +28,7 @@ export default function DocumentCollisionDialog({
       // Sin vía de cancelación: solo se resuelve con una de las dos opciones.
       onClose={() => {}}
       closedBy="none"
-      onCancel={(e) => e.preventDefault()}
+      blocked
       title="El documento ya está registrado"
       description={
         <>

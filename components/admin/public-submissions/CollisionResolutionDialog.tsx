@@ -27,9 +27,7 @@ export default function CollisionResolutionDialog({
     <Dialog
       open
       onClose={onCancel}
-      onCancel={(e) => {
-        if (loading) e.preventDefault();
-      }}
+      blocked={loading}
       size="md"
       titleClassName="flex items-center gap-3 text-base font-semibold text-text-primary"
       title={

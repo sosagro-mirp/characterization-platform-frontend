@@ -185,9 +185,7 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
           open
           onClose={() => setPending(null)}
           // Mientras procesa no se puede cerrar con Esc.
-          onCancel={(e) => {
-            if (busy) e.preventDefault();
-          }}
+          blocked={busy}
           title={pending.action === "apply" ? "Confirmar cambio" : "Confirmar descarte"}
           description={
             pending.action === "apply"
