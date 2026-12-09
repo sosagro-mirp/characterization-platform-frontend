@@ -88,7 +88,7 @@ export default function RevokeConsentModal({
             <button
               type="submit"
               disabled={!reason.trim() || saving}
-              className="rounded-md bg-[var(--danger-fg)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className="rounded-md bg-[var(--danger-fg)] px-3 py-2 text-xs font-semibold text-[var(--danger-foreground)] disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {saving ? "Revocando…" : "Revocar"}
             </button>

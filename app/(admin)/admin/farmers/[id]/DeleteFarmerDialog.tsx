@@ -161,7 +161,7 @@ export default function DeleteFarmerDialog({
             type="button"
             disabled={!canConfirm || deleting}
             onClick={onConfirm}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-white bg-[var(--danger-fg)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--danger-foreground)] bg-[var(--danger-fg)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {deleting ? "Eliminando…" : "Sí, eliminar"}
           </button>

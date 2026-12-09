@@ -364,7 +364,7 @@ export default function InstrumentQuestionFlow({
                     <button
                         type="button"
                         onClick={() => router.push("/login")}
-                        className="rounded-md bg-[var(--danger-fg)] px-3 py-1 text-xs font-medium text-white hover:opacity-90 transition-colors"
+                        className="rounded-md bg-[var(--danger-fg)] px-3 py-1 text-xs font-medium text-[var(--danger-foreground)] hover:opacity-90 transition-colors"
                     >
                         Iniciar sesión
                     </button>
@@ -527,7 +527,7 @@ export default function InstrumentQuestionFlow({
                             <button
                                 type="button"
                                 onClick={handleConfirmExit}
-                                className="rounded-lg bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-colors"
+                                className="rounded-lg bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-[var(--danger-foreground)] hover:opacity-90 transition-colors"
                             >
                                 Salir
                             </button>

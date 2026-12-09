@@ -6,6 +6,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* Controles nativos (select, date, scrollbars) en claro — spec 105. */
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
 
@@ -34,6 +36,8 @@
   --success-fg: #15803d;
   --danger-bg: #fee2e2;
   --danger-fg: #b91c1c;
+  /* Texto sobre superficies --danger-fg (botón destructivo), spec 105: 6,5:1. */
+  --danger-foreground: #ffffff;
   --warning-bg: #fef3c7;
   --warning-fg: #92400e;
   --info-bg: #dbeafe;
@@ -47,6 +51,8 @@
 }
 
 .dark {
+  /* Controles nativos en oscuro — spec 105. */
+  color-scheme: dark;
   --background: #0f172a;
   --foreground: #f1f5f9;
   --surface: #0f172a;
@@ -69,6 +75,7 @@
   --success-fg: #4ade80;
   --danger-bg: #450a0a;
   --danger-fg: #f87171;
+  --danger-foreground: #0f172a; /* 6,4:1 sobre #f87171 */
   --warning-bg: #451a03;
   --warning-fg: #fbbf24;
   --info-bg: #172554;
@@ -112,6 +119,7 @@
   --color-success-fg: var(--success-fg);
   --color-danger-bg: var(--danger-bg);
   --color-danger-fg: var(--danger-fg);
+  --color-danger-foreground: var(--danger-foreground);
   --color-warning-bg: var(--warning-bg);
   --color-warning-fg: var(--warning-fg);
   --color-info-bg: var(--info-bg);
@@ -134,24 +142,45 @@ h3 {
   font-family: var(--font-display);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
+/* Movimiento reducido (spec 105): ya no se anulan todas las animaciones con
+   0.01ms. Las animaciones espaciales (marquesina, menú móvil, chevrons) solo
+   corren con `no-preference` o con `motion-safe:`; los spinners se conservan. */
 @keyframes marquee {
   0%   { transform: translateX(0); }
   100% { transform: translateX(-50%); }
 }
 
-.animate-marquee {
-  animation: marquee 30s linear infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-marquee {
+    animation: marquee 30s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin {
+    animation-duration: 3s;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Pausa de la marquesina (botón «Pausar» del carrusel, WCAG 2.2.2). */
+.animate-marquee[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+/* Modales nativos (spec 105): contiene el scroll para que la página de fondo
+   no se desplace. Mejora progresiva (Safari aún no lo aplica a contenedores
+   sin overflow). */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0.4);
 }
 
 /* Oculta la barra de scroll visualmente sin deshabilitar el scroll en sí

@@ -159,7 +159,7 @@ export const Navbar = () => {
                     {user.name} {user.lastName}
                   </span>
                   <ChevronDown
-                    className={`h-4 w-4 transition-transform ${isSessionMenuOpen ? "rotate-180" : ""} ${sessionTextClass}`}
+                    className={`h-4 w-4 motion-safe:transition-transform ${isSessionMenuOpen ? "rotate-180" : ""} ${sessionTextClass}`}
                     aria-hidden="true"
                   />
                 </button>
@@ -224,7 +224,7 @@ export const Navbar = () => {
                 viewBox="0 0 24 24"
                 strokeWidth="1.5"
                 stroke="currentColor"
-                className={`size-7 transition-transform duration-300 ${isMenuOpen ? "rotate-90" : "rotate-0"
+                className={`size-7 motion-safe:transition-transform duration-300 ${isMenuOpen ? "rotate-90" : "rotate-0"
                   }`}
               >
                 {isMenuOpen ? (

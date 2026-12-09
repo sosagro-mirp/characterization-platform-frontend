@@ -394,7 +394,7 @@ export default function PublicSubmissionDetailPage({ params }: PageProps) {
                 type="button"
                 disabled={actionState === "discarding"}
                 onClick={() => void handleDiscard()}
-                className="rounded-lg bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-colors disabled:opacity-50"
+                className="rounded-lg bg-[var(--danger-fg)] px-4 py-2 text-sm font-medium text-[var(--danger-foreground)] hover:opacity-90 transition-colors disabled:opacity-50"
               >
                 {actionState === "discarding" ? "Descartando…" : "Descartar"}
               </button>

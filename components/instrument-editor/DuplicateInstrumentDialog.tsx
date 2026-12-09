@@ -125,7 +125,7 @@ export default function DuplicateInstrumentDialog({
           <button
             type="submit"
             disabled={submitting || !name.trim()}
-            className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--brand-hover)] transition-colors disabled:opacity-50"
+            className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-[var(--brand-foreground)] hover:bg-[var(--brand-hover)] transition-colors disabled:opacity-50"
           >
             {submitting ? "Duplicando…" : "Duplicar"}
           </button>
