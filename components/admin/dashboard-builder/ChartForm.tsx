@@ -451,7 +451,7 @@ export default function ChartForm({
               )}
               {errorText("combineMode")}
 
-              <div id={FIELD_IDS.sources} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+              <div id={FIELD_IDS.sources} tabIndex={-1} className="flex flex-col gap-3">
                 {form.series.map((series, index) => (
                   <div
                     key={index}
@@ -587,7 +587,7 @@ export default function ChartForm({
         <fieldset className="flex flex-col gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
           <legend className="px-1 text-sm font-semibold">2. Gráfico</legend>
           {form.sourceKind === "questions" && questionType === "numeric_with_unit" ? (
-            <div id={FIELD_IDS.settings} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+            <div id={FIELD_IDS.settings} tabIndex={-1} className="flex flex-col gap-3">
               <div role="radiogroup" aria-label="Cómo tratar las unidades" className="flex flex-col gap-2 text-sm">
                 <label className="flex items-center gap-2">
                   <input

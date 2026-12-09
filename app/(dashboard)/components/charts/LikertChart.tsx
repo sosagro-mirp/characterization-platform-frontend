@@ -22,7 +22,7 @@ export default function LikertChart({ question }: LikertChartProps) {
   if (question.aggregation?.type !== "likert") return null;
   const aggregation = question.aggregation;
 
-  const options = [...aggregation.options].sort(
+  const options = aggregation.options.toSorted(
     (a, b) => (a.value ?? 0) - (b.value ?? 0),
   );
   const mid = (options.length - 1) / 2;

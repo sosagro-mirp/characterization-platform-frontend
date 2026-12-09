@@ -20,7 +20,7 @@ export default function OptionBars({ options }: OptionBarsProps) {
   // D2 (spec 66): orden sobre el conteo real (una celda suprimida sigue
   // existiendo, solo deja de mostrar su valor) antes de aplicar el
   // placeholder de la barra.
-  const sorted = [...options].sort((a, b) => (b.count ?? 0) - (a.count ?? 0));
+  const sorted = options.toSorted((a, b) => (b.count ?? 0) - (a.count ?? 0));
 
   return (
     <div className="flex flex-col gap-2">

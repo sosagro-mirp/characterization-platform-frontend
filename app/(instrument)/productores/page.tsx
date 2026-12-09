@@ -15,6 +15,7 @@ import {
   summarizeFarmerCoverage,
   type FarmerCoverageFilters,
 } from "@/lib/farmers/coverageFilters";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 const selectClass =
   "rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]";
@@ -244,16 +245,18 @@ export default function ProductoresPage() {
       ) : (
         <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
           {filtered.length > 0 && (
+            <TableRegion label="Productores">
             <table className="w-full text-xs">
+              <caption className="sr-only">Productores</caption>
               <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 <tr>
-                  <th className="px-3 py-2.5 text-left">Productor</th>
-                  <th className="px-3 py-2.5 text-left">Documento</th>
-                  <th className="px-3 py-2.5 text-left">Cobertura</th>
-                  <th className="px-3 py-2.5 text-left">Pendientes</th>
-                  <th className="px-3 py-2.5 text-left">Fincas</th>
-                  <th className="px-3 py-2.5 text-left">Ubicación</th>
-                  <th className="px-3 py-2.5 text-left">Consentimiento</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Productor</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Documento</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Cobertura</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Pendientes</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Fincas</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Ubicación</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Consentimiento</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -318,6 +321,7 @@ export default function ProductoresPage() {
                 })}
               </tbody>
             </table>
+            </TableRegion>
           )}
 
           {filtered.length === 0 && (

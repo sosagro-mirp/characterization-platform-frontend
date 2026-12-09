@@ -21,6 +21,7 @@ import {
 } from "@/services/selection-criteria.service";
 import { ghostButton, inputClass, ModalShell, primaryButton } from "./ModalShell";
 import { ResultChip } from "./ResultChip";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 const UNIT_LABEL = { farmer: "Productor", farm: "Finca", farm_crop: "Cultivo" };
 
@@ -155,7 +156,9 @@ export function CriterionCellDialog({
                         : "Sin unidades."}
                     </p>
                   ) : (
+                    <TableRegion label="Unidades evaluadas en el criterio">
                     <table className="mt-1 w-full">
+                      <caption className="sr-only">Unidades evaluadas en el criterio</caption>
                       <thead className="text-left text-[10.5px] uppercase text-[var(--text-muted)]">
                         <tr>
                           <th scope="col" className="py-1 pr-2">Unidad</th>
@@ -185,6 +188,7 @@ export function CriterionCellDialog({
                         ))}
                       </tbody>
                     </table>
+                    </TableRegion>
                   )}
                 </li>
               );

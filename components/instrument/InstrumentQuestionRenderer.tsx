@@ -120,7 +120,7 @@ export default function InstrumentQuestionRenderer({
 
 
     if (question.type.name === "likert") {
-        const sortedOptions = [...question.options].sort((a, b) => {
+        const sortedOptions = question.options.toSorted((a, b) => {
             const aVal = typeof a.value === "number" ? a.value : Number(a.value);
             const bVal = typeof b.value === "number" ? b.value : Number(b.value);
             return aVal - bVal;

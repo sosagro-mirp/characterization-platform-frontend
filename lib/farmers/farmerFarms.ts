@@ -44,8 +44,8 @@ export interface PresentedFarm {
 
 /** Fincas listas para la ficha: la principal primero, luego por nombre (es). Sin mutar la entrada. */
 export function presentFarmerFarms(farms: FarmerFarm[]): PresentedFarm[] {
-  return [...farms]
-    .sort((a, b) => {
+  return farms
+    .toSorted((a, b) => {
       if (a.isPrimary !== b.isPrimary) return a.isPrimary ? -1 : 1;
       return a.name.localeCompare(b.name, "es");
     })

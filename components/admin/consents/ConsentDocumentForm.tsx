@@ -193,7 +193,7 @@ export default function ConsentDocumentForm({ document }: Props) {
               type="button"
               onClick={handlePublish}
               disabled={publishing}
-              className="rounded-md bg-[var(--danger-fg)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+              className="rounded-md bg-[var(--danger-fg)] px-3 py-1.5 text-xs font-semibold text-[var(--danger-foreground)] disabled:opacity-40"
             >
               {publishing ? "Publicando…" : "Confirmar publicación"}
             </button>

@@ -5,6 +5,7 @@ import { Check, Eye } from "lucide-react";
 import { ChangeRequestListItem } from "@/app/(admin)/types";
 import Tooltip from "@/components/common/Tooltip";
 import RequestDetailModal from "./RequestDetailModal";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 const SOURCE_LABELS: Record<string, string> = {
   mobile: "Mobile",
@@ -39,16 +40,18 @@ export default function ChangeRequestsTable({ requests, onResolve }: Props) {
   return (
     <>
       <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+        <TableRegion label="Solicitudes de cambio">
         <table className="w-full text-xs">
+          <caption className="sr-only">Solicitudes de cambio</caption>
           <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             <tr>
-              <th className="px-3 py-2.5 text-left">Origen</th>
-              <th className="px-3 py-2.5 text-left">Categoría</th>
-              <th className="px-3 py-2.5 text-left">Descripción</th>
-              <th className="px-3 py-2.5 text-left">Creado por</th>
-              <th className="px-3 py-2.5 text-left">Fecha</th>
-              <th className="px-3 py-2.5 text-left">Estado</th>
-              <th className="px-3 py-2.5 text-right">Acciones</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Origen</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Categoría</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Descripción</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Creado por</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Fecha</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Estado</th>
+              <th scope="col" className="px-3 py-2.5 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
@@ -121,6 +124,7 @@ export default function ChangeRequestsTable({ requests, onResolve }: Props) {
             ))}
           </tbody>
         </table>
+        </TableRegion>
       </div>
 
       {detail && (

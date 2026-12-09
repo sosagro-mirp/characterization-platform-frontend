@@ -37,7 +37,7 @@ interface GlobalFilterBarProps {
  * disponible de la barra en vez de quedar apretados a la izquierda;
  * `justify-between` separa la etiqueta del valor+caret a medida que crece. */
 const pillContainerClass =
-  "flex flex-1 min-w-[180px] items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-surface-muted pl-3 pr-2 py-2";
+  "flex flex-1 min-w-[180px] items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-surface-muted pl-3 pr-2 py-2 focus-within:ring-2 focus-within:ring-brand";
 const pillLabelClass = "text-sm lg:text-xs 2xl:text-base font-medium text-text-primary shrink-0";
 const pillSelectClass =
   "w-full appearance-none bg-transparent text-sm lg:text-xs 2xl:text-base text-text-muted focus:outline-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 text-right";

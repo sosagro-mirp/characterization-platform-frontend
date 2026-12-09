@@ -118,7 +118,7 @@ export default function OptionsEditor({
         {visibleOptions.map((opt, idx) => (
           <div
             key={opt.optionId}
-            className={`flex items-center gap-2.5 border-b border-[var(--border)] px-3 py-2 ${
+            className={`flex items-center gap-2.5 border-b border-[var(--border)] px-3 py-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[var(--brand)] ${
               opt.archivedAt ? "opacity-60" : ""
             }`}
           >
@@ -207,7 +207,7 @@ export default function OptionsEditor({
             </button>
           </div>
         ))}
-        <div className="flex items-center gap-2.5 bg-[var(--surface-muted)] px-3 py-2">
+        <div className="flex items-center gap-2.5 bg-[var(--surface-muted)] px-3 py-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[var(--brand)]">
           <input
             type="text"
             placeholder="Texto de la nueva opción"
