@@ -8,6 +8,39 @@ import {
   legacyCampaignRedirect,
   PANEL_ROLES,
 } from "@/lib/roleRouting";
+import {
+  buildContentSecurityPolicy,
+  buildReportingEndpointsHeader,
+  generateNonce,
+} from "@/lib/security/csp";
+
+// Spec 106 — la CSP estricta se sirve en Report-Only mientras la laxa de
+// `next.config.ts` sigue aplicada. El nonce se propaga a Next por la cabecera
+// de la petición, y el layout lo lee de `x-nonce` para el script anti-FOUC.
+const apiOrigin = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000"
+).replace(/\/$/, "");
+const mediaOrigin = (process.env.NEXT_PUBLIC_MEDIA_ORIGIN ?? "").replace(
+  /\/$/,
+  "",
+);
+
+function nextWithCsp(request: NextRequest) {
+  const nonce = generateNonce();
+  const csp = buildContentSecurityPolicy({
+    nonce,
+    isDev: process.env.NODE_ENV !== "production",
+    apiOrigin,
+    mediaOrigin: mediaOrigin || undefined,
+  });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy-Report-Only", csp);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy-Report-Only", csp);
+  response.headers.set("Reporting-Endpoints", buildReportingEndpointsHeader());
+  return response;
+}
 
 export function middleware(request: NextRequest) {
   // --- MAINTENANCE MODE ---
@@ -62,7 +95,7 @@ export function middleware(request: NextRequest) {
       }
     }
 
-    return NextResponse.next();
+    return nextWithCsp(request);
   }
 
   if (pathname === "/login" && hasSession) {
@@ -71,7 +104,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(target, request.url));
   }
 
-  return NextResponse.next();
+  return nextWithCsp(request);
 }
 
 export const config = {
