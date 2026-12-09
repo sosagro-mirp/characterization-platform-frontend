@@ -10,6 +10,7 @@ import type {
   PublicSubmissionListItem,
   PublicSubmissionReviewStatus,
 } from "@/app/(admin)/types";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 const STATUS_LABEL: Record<PublicSubmissionReviewStatus, string> = {
   pending: "Pendiente",
@@ -96,6 +97,7 @@ export default function PublicSubmissionsPage() {
 
       <div className="flex flex-wrap items-center gap-3">
         <select
+          aria-label="Filtrar por instrumento"
           value={instrumentFilter}
           onChange={(e) => setInstrumentFilter(e.target.value)}
           className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
@@ -109,6 +111,7 @@ export default function PublicSubmissionsPage() {
         </select>
 
         <select
+          aria-label="Filtrar por estado"
           value={statusFilter}
           onChange={(e) =>
             setStatusFilter(e.target.value as PublicSubmissionReviewStatus | "")
@@ -133,15 +136,17 @@ export default function PublicSubmissionsPage() {
       ) : (
         <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
           {submissions.length > 0 ? (
+            <TableRegion label="Envíos públicos">
             <table className="w-full text-xs">
+              <caption className="sr-only">Envíos públicos</caption>
               <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 <tr>
-                  <th className="px-3 py-2.5 text-left">Instrumento</th>
-                  <th className="px-3 py-2.5 text-left">Nombre</th>
-                  <th className="px-3 py-2.5 text-left">Documento</th>
-                  <th className="px-3 py-2.5 text-left">Recibido</th>
-                  <th className="px-3 py-2.5 text-left">Respuestas</th>
-                  <th className="px-3 py-2.5 text-left">Estado</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Instrumento</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Nombre</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Documento</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Recibido</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Respuestas</th>
+                  <th scope="col" className="px-3 py-2.5 text-left">Estado</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -186,6 +191,7 @@ export default function PublicSubmissionsPage() {
                 ))}
               </tbody>
             </table>
+            </TableRegion>
           ) : (
             <div className="flex flex-col items-center px-6 py-12 text-center">
               <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-[var(--surface-muted)]">

@@ -1,20 +1,19 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import {
-  fetchCategories,
+  fetchServedCategories,
   fetchPublicActorTypes,
   fetchPublicCrops,
   fetchPublicDepartments,
 } from "../api";
 import { parseDashboardParams } from "@/lib/dashboard/filters";
-import { DashboardCategory, DashboardFilters } from "../types";
+import { DashboardFilters, ServedCategory } from "../types";
 import DashboardSidebar from "../components/DashboardSidebar";
 import GlobalFilterBar from "../components/GlobalFilterBar";
 import DashboardSkeleton from "../components/DashboardSkeleton";
 import OverviewView from "../components/OverviewView";
 import CategoryView from "../components/CategoryView";
 import DigitalDemandView from "../components/DigitalDemandView";
-import CategoryInactiveCard from "../components/CategoryInactiveCard";
 import DashboardUnavailableNotice from "../components/DashboardUnavailableNotice";
 import DashboardUnderConstruction from "../components/DashboardUnderConstruction";
 
@@ -24,10 +23,10 @@ export const metadata: Metadata = {
 
 /**
  * Mientras sea `true`, la página muestra solo el aviso de «en construcción» y
- * no consulta la API. Volver a `false` al corregir `numeric_with_unit` en el
- * dashboard (ver `spec/backlog.md`, incidente del 2026-10-16).
+ * no consulta la API. Encendido (`false`) en el spec 109, Fase 6 (2026-11-23),
+ * tras la revisión de punta a punta del constructor (TC-109-027).
  */
-const DASHBOARD_UNDER_CONSTRUCTION = true;
+const DASHBOARD_UNDER_CONSTRUCTION = false;
 
 /** Superconjunto de `DashboardFilters` + `view`/`categoryId` (D6) — Next no
  * valida esta forma en tiempo de ejecución, es solo el contrato asumido.
@@ -48,8 +47,14 @@ export default async function DashboardPage({
     return <DashboardUnderConstruction />;
   }
 
-  const state = parseDashboardParams(await searchParams);
-  const categories = await fetchCategories();
+  // Spec 109 (P2, P20): la navegación sale de la API — solo categorías
+  // activas con gráficos públicos publicados; un código no declarado vuelve
+  // al resumen general.
+  const categories = await fetchServedCategories();
+  const state = parseDashboardParams(
+    await searchParams,
+    categories.map((c) => c.code),
+  );
 
   return (
     <div className="flex flex-col lg:flex-row min-h-full">
@@ -79,7 +84,7 @@ async function GlobalFilterBarData({
   categories,
 }: {
   state: ReturnType<typeof parseDashboardParams>;
-  categories: DashboardCategory[];
+  categories: ServedCategory[];
 }) {
   const [departments, crops, actorTypes] = await Promise.all([
     fetchPublicDepartments(),
@@ -103,45 +108,26 @@ async function GlobalFilterBarData({
 }
 
 /**
- * Fase 7 (spec 43): enruta a la vista curada correspondiente. Sin
- * `categoryId`/`instrumentId` → `OverviewView` (layout `1a`). Con
- * `categoryId=C15` → `DigitalDemandView` (D4, caso especial). Cualquier
- * otra categoría, o el drill-down avanzado por `instrumentId` (D2, sin
- * control propio en `GlobalFilterBar` pero disponible por URL) →
- * `CategoryView` genérica.
- *
- * Fase 8: una categoría sin instrumentos activos (`instrumentCount === 0`
- * en el catálogo) se resuelve **antes** de pedir `/analytics`/`/kpis` — no
- * hay nada que agregar, así que ni siquiera vale la pena la llamada, y el
- * mensaje es distinto de "muestra insuficiente" (`CategoryInactiveCard`).
+ * Spec 109: sin categoría → `OverviewView` (bloques fijos + gráficos de
+ * `OVERVIEW`); `C14` → `DigitalDemandView` (bloque consolidado fijo + sus
+ * gráficos configurados); cualquier otra → `CategoryView` con los gráficos
+ * publicados de la categoría. La categoría ya viene validada contra la API.
  */
 async function DashboardViewContent({
   state,
-  categories,
 }: {
   state: ReturnType<typeof parseDashboardParams>;
-  categories: DashboardCategory[];
+  categories: ServedCategory[];
 }) {
   const { filters, categoryId } = state;
 
-  if (!categoryId && !filters.instrumentId) {
+  if (!categoryId) {
     return <OverviewView filters={filters} />;
   }
 
-  if (categoryId) {
-    const category = categories.find((c) => c.code === categoryId);
-    if (category && category.instrumentCount === 0) {
-      return <CategoryInactiveCard />;
-    }
-  }
-
-  if (categoryId === "C15") {
+  if (categoryId === "C14") {
     return <DigitalDemandView filters={filters} />;
   }
 
-  const analyticsFilters: DashboardFilters = categoryId
-    ? { ...filters, categoryId }
-    : filters;
-
-  return <CategoryView filters={analyticsFilters} />;
+  return <CategoryView categoryCode={categoryId} filters={filters} />;
 }

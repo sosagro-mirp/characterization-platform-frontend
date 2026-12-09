@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
 import { ChangeRequestListItem } from "@/app/(admin)/types";
 
 const SOURCE_LABELS: Record<string, string> = { mobile: "Mobile", web: "Web" };
@@ -19,23 +19,8 @@ interface Props {
 
 export default function RequestDetailModal({ item, onClose, onResolve }: Props) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-lg overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)] shadow-xl">
-        <div className="flex items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface-muted)] px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-            Detalle de la solicitud
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--surface)] transition-colors"
-            aria-label="Cerrar"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-4 p-5">
+    <Dialog open onClose={onClose} title="Detalle de la solicitud" size="lg">
+      <div className="mt-4 flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-[var(--border)] bg-[var(--border)]">
             <div className="bg-[var(--surface-muted)] px-3.5 py-2.5">
               <p className="mb-1 text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">Origen</p>
@@ -90,6 +75,7 @@ export default function RequestDetailModal({ item, onClose, onResolve }: Props) 
             <button
               type="button"
               onClick={onClose}
+              {...dialogAutoFocus}
               className="rounded-md border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-colors"
             >
               Cerrar
@@ -104,8 +90,7 @@ export default function RequestDetailModal({ item, onClose, onResolve }: Props) 
               </button>
             )}
           </div>
-        </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

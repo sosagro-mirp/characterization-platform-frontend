@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { buildDashboardQuery, clearDashboardFilters, DashboardPageState } from "@/lib/dashboard/filters";
-import { downloadCsv, kpisToCsv, questionsToCsv } from "@/lib/dashboard/csv";
+import { chartsToCsv, downloadCsv, kpisToCsv } from "@/lib/dashboard/csv";
 import {
-  fetchDashboardAnalytics,
   fetchDashboardSummary,
+  fetchPrivateCharts,
+  fetchServedCharts,
   fetchKpis,
   fetchPublicTowns,
 } from "../api";
@@ -22,6 +23,8 @@ interface GlobalFilterBarProps {
   /** Título de la vista activa: nombre de la categoría (catálogo,
    * `state.categoryId`) o "Resumen general" cuando no hay categoría. */
   categoryTitle?: string;
+  /** Spec 109: el CSV sale de los gráficos de esta audiencia (`private` en el panel). */
+  audience?: "public" | "private";
   departments: DepartmentSummary[];
   crops: CropSummary[];
   actorTypes: ActorTypeSummary[];
@@ -34,7 +37,7 @@ interface GlobalFilterBarProps {
  * disponible de la barra en vez de quedar apretados a la izquierda;
  * `justify-between` separa la etiqueta del valor+caret a medida que crece. */
 const pillContainerClass =
-  "flex flex-1 min-w-[180px] items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-surface-muted pl-3 pr-2 py-2";
+  "flex flex-1 min-w-[180px] items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-surface-muted pl-3 pr-2 py-2 focus-within:ring-2 focus-within:ring-brand";
 const pillLabelClass = "text-sm lg:text-xs 2xl:text-base font-medium text-text-primary shrink-0";
 const pillSelectClass =
   "w-full appearance-none bg-transparent text-sm lg:text-xs 2xl:text-base text-text-muted focus:outline-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 text-right";
@@ -62,6 +65,7 @@ const pillSelectClass =
 export default function GlobalFilterBar({
   state,
   categoryTitle,
+  audience = "public",
   departments,
   crops,
   actorTypes,
@@ -109,7 +113,9 @@ export default function GlobalFilterBar({
    * combinación de filtros pertenece la última respuesta cargada, en vez de
    * un booleano `loading` seteado sincrónicamente en el efecto.
    */
-  const summaryFilters: DashboardFilters = { ...filters, categoryId: state.categoryId };
+  // Spec 109: la muestra es la de los filtros globales; los gráficos ya no se
+  // acotan a los instrumentos de una categoría.
+  const summaryFilters: DashboardFilters = { ...filters };
   const summaryQuery = buildDashboardQuery({
     view: state.view,
     categoryId: state.categoryId,
@@ -160,24 +166,27 @@ export default function GlobalFilterBar({
   /**
    * Fase 10 (spec 43): CSV client-side de la vista actual, sin endpoint
    * nuevo — re-pide los mismos datos que ya renderiza la vista (`/kpis`
-   * para "Resumen general", que no tiene un `questions[]` propio;
-   * `/analytics` para categoría/instrumento) y los serializa en el navegador.
+   * para "Resumen general"; `/charts` para una categoría, spec 109) y los
+   * serializa en el navegador.
    */
   const [exporting, setExporting] = useState(false);
 
   async function handleExport() {
     setExporting(true);
     try {
-      const exportFilters: DashboardFilters = { ...filters, categoryId: state.categoryId };
       const stamp = new Date().toISOString().slice(0, 10);
 
-      if (!state.categoryId && !filters.instrumentId) {
-        const kpis = await fetchKpis(exportFilters);
+      if (!state.categoryId && audience === "private") {
+        // El resumen del privado son los gráficos de OVERVIEW, no la tira de KPIs.
+        const data = await fetchPrivateCharts("OVERVIEW", filters);
+        downloadCsv(`sosagro-resumen-general-${stamp}.csv`, chartsToCsv(data.charts));
+      } else if (!state.categoryId) {
+        const kpis = await fetchKpis(filters);
         downloadCsv(`sosagro-resumen-general-${stamp}.csv`, kpisToCsv(kpis));
       } else {
-        const data = await fetchDashboardAnalytics(exportFilters);
-        const slug = state.categoryId ?? "instrumento";
-        downloadCsv(`sosagro-${slug}-${stamp}.csv`, questionsToCsv(data.questions));
+        const fetchCharts = audience === "private" ? fetchPrivateCharts : fetchServedCharts;
+        const data = await fetchCharts(state.categoryId, filters);
+        downloadCsv(`sosagro-${state.categoryId}-${stamp}.csv`, chartsToCsv(data.charts));
       }
     } finally {
       setExporting(false);

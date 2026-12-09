@@ -58,6 +58,14 @@ export default function AdminShell({ children }: AdminShellProps) {
           </Link>
         )}
         {(role === "admin" || role === "researcher") && (
+          <Link
+            href="/admin/selection-criteria"
+            className={navLinkClass("/admin/selection-criteria")}
+          >
+            Criterios de selección
+          </Link>
+        )}
+        {(role === "admin" || role === "researcher") && (
           <Link href="/admin/consents" className={navLinkClass("/admin/consents")}>
             Consentimiento
           </Link>
@@ -78,6 +86,22 @@ export default function AdminShell({ children }: AdminShellProps) {
         {role === "admin" && (
           <Link href="/admin/requests" className={navLinkClass("/admin/requests")}>
             Solicitudes
+          </Link>
+        )}
+        {(role === "admin" || role === "researcher") && (
+          <Link
+            href="/admin/dashboard"
+            className={navLinkClass("/admin/dashboard")}
+          >
+            Dashboard
+          </Link>
+        )}
+        {role === "admin" && (
+          <Link
+            href="/admin/dashboard-builder"
+            className={navLinkClass("/admin/dashboard-builder")}
+          >
+            Constructor de dashboard
           </Link>
         )}
         <div className="mt-4 border-t border-[var(--border)] pt-4">

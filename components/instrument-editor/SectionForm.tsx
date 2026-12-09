@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { SectionDetail } from "@/app/(admin)/types";
 import { useInstrumentEditorStore } from "@/store/useInstrumentEditorStore";
 
@@ -9,6 +9,7 @@ interface SectionFormProps {
 }
 
 export default function SectionForm({ section }: SectionFormProps) {
+  const nameId = useId();
   const { updateSectionInStore } = useInstrumentEditorStore();
   const [name, setName] = useState(section.name);
 
@@ -28,10 +29,11 @@ export default function SectionForm({ section }: SectionFormProps) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">
+        <label htmlFor={nameId} className="block text-sm font-medium text-[var(--text-primary)] mb-1">
           Nombre de la sección
         </label>
         <input
+          id={nameId}
           type="text"
           maxLength={100}
           value={name}

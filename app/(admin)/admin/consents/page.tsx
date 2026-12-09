@@ -10,6 +10,7 @@ import {
   type ConsentRecord,
 } from "@/services/consents.service";
 import RevokeConsentModal from "@/components/admin/consents/RevokeConsentModal";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 const STATUS_LABEL: Record<ConsentDocument["status"], string> = {
   draft: "Borrador",
@@ -91,13 +92,15 @@ export default function ConsentsAdminPage() {
             </h2>
             <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
               {documents.length > 0 ? (
+                <TableRegion label="Versiones del documento de consentimiento">
                 <table className="w-full text-xs">
+                  <caption className="sr-only">Versiones del documento de consentimiento</caption>
                   <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                     <tr>
-                      <th className="px-3 py-2.5 text-left">Versión</th>
-                      <th className="px-3 py-2.5 text-left">Título</th>
-                      <th className="px-3 py-2.5 text-left">Estado</th>
-                      <th className="px-3 py-2.5 text-left">Publicado</th>
+                      <th scope="col" className="px-3 py-2.5 text-left">Versión</th>
+                      <th scope="col" className="px-3 py-2.5 text-left">Título</th>
+                      <th scope="col" className="px-3 py-2.5 text-left">Estado</th>
+                      <th scope="col" className="px-3 py-2.5 text-left">Publicado</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)]">
@@ -127,6 +130,7 @@ export default function ConsentsAdminPage() {
                     ))}
                   </tbody>
                 </table>
+                </TableRegion>
               ) : (
                 <div className="flex flex-col items-center px-6 py-12 text-center">
                   <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-[var(--surface-muted)]">
@@ -155,6 +159,7 @@ export default function ConsentsAdminPage() {
                 />
                 <input
                   type="text"
+                  aria-label="Buscar por nombre"
                   value={recordsQuery}
                   onChange={(e) => setRecordsQuery(e.target.value)}
                   placeholder="Buscar por nombre…"
@@ -164,15 +169,17 @@ export default function ConsentsAdminPage() {
             </div>
             <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
               {filteredRecords.length > 0 ? (
+                <TableRegion label="Registros de consentimiento">
                 <table className="w-full text-xs">
+                  <caption className="sr-only">Registros de consentimiento</caption>
                   <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                     <tr>
-                      <th className="px-3 py-2.5 text-left">Encuestado</th>
-                      <th className="px-3 py-2.5 text-left">Versión</th>
-                      <th className="px-3 py-2.5 text-left">Multimedia</th>
-                      <th className="px-3 py-2.5 text-left">Fecha</th>
-                      <th className="px-3 py-2.5 text-left">Estado</th>
-                      <th className="px-3 py-2.5 text-left" />
+                      <th scope="col" className="px-3 py-2.5 text-left">Encuestado</th>
+                      <th scope="col" className="px-3 py-2.5 text-left">Versión</th>
+                      <th scope="col" className="px-3 py-2.5 text-left">Multimedia</th>
+                      <th scope="col" className="px-3 py-2.5 text-left">Fecha</th>
+                      <th scope="col" className="px-3 py-2.5 text-left">Estado</th>
+                      <th scope="col" className="px-3 py-2.5 text-left" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)]">
@@ -222,6 +229,7 @@ export default function ConsentsAdminPage() {
                     ))}
                   </tbody>
                 </table>
+                </TableRegion>
               ) : (
                 <p className="px-6 py-12 text-center text-xs text-[var(--text-muted)]">
                   {recordsQuery

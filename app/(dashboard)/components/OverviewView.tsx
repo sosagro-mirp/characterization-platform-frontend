@@ -1,17 +1,15 @@
 import {
-  fetchDashboardAnalytics,
   fetchDashboardOverview,
   fetchDigitalDemand,
+  fetchServedChartsOrNull,
 } from "../api";
-import { AGE_RANGE_BUCKETS } from "@/lib/dashboard/filters";
+import { AGE_RANGE_BUCKETS, OVERVIEW_CATEGORY_CODE } from "@/lib/dashboard/filters";
 import { DashboardFilters, DashboardQuestion } from "../types";
-import KpiStrip from "./KpiStrip";
 import CropDonut from "./CropDonut";
-import ColombiaMap from "./ColombiaMap";
-import { SingleChoiceChart, MultipleChoiceChart, NumericChart } from "./charts";
+import { NumericChart } from "./charts";
 import LikertDivergingMatrix from "./LikertDivergingMatrix";
 import IndexBars from "./IndexBars";
-import HarvestCalendar from "./HarvestCalendar";
+import ChartsGrid from "./ChartsGrid";
 import EmptyStateCard from "./EmptyStateCard";
 import SuppressedDataCard from "./SuppressedDataCard";
 
@@ -32,13 +30,6 @@ function cardHeader(title: string, source: string) {
   );
 }
 
-function findQuestion(
-  questions: DashboardQuestion[],
-  matcher: (q: DashboardQuestion) => boolean,
-): DashboardQuestion | undefined {
-  return questions.find(matcher);
-}
-
 /** Envuelve un agregado numérico suelto (ej. `/overview`.age) en un
  * `DashboardQuestion` mínimo — `NumericChart` solo lee `.aggregation`. */
 function wrapNumericAggregation(
@@ -50,6 +41,7 @@ function wrapNumericAggregation(
     questionType: "numeric",
     sectionName: "",
     systemField: null,
+    chartHint: null,
     isInverted: false,
     answeredCount: aggregation?.type === "numeric" ? aggregation.count : 0,
     suppressed: aggregation === null,
@@ -58,50 +50,20 @@ function wrapNumericAggregation(
 }
 
 /**
- * Vista "Resumen general" (spec 43, Fase 6, layout `1a`). Fuentes reales por
- * fila — nunca los números ilustrativos del mockup:
- * - KPI strip → `/kpis` (sin categoryId → tira de resumen general, D5).
- * - Donut de cultivo + mapa → `/overview` (`byCrop`, `byDepartment`).
- * - Género + edad → `/analytics?categoryId=C1` (S1a/S_REG: fuentes de
- *   `farmer.gender`; `/overview` no expone género, a diferencia de edad).
- * - Etapas de la cadena → `/analytics?categoryId=C3` (S1b/S_REG·10).
- * - Batería Likert ★ consolidada + índice por edad → `/digital-demand`
- *   (D4) — **no** `/analytics` sin más: ningún endpoint de Fase 1-2 agrega
- *   los 130 ítems ★ cruzando instrumentos salvo `/digital-demand`; llamarlo
- *   aquí es una extensión deliberada del alcance original de esta fase
- *   (que solo listaba `/overview`, `/kpis` y `/analytics`), documentada en
- *   el spec junto a esta decisión.
- * - Calendario de cosecha → `/analytics?categoryId=C4` (S2.4·23).
- *
- * "Internet por departamento" del mockup se omite: no existe ese desglose
- * en ningún endpoint (`/kpis` solo da el % global) y agregarlo requeriría
- * un campo nuevo en el backend, fuera de alcance de una fase de frontend.
+ * Vista "Resumen general" (spec 43, Fase 6, layout `1a`; spec 109, P3;
+ * spec 111). Bloques fijos en código: dona de cultivos y rango de edad
+ * (`/overview`, decisión del usuario del 2026-11-18: sin métrica P13) y la
+ * matriz de demanda digital (`/digital-demand`). Todo lo demás —el mapa de
+ * unidades productivas por departamento (spec 111), género, etapas de la
+ * cadena, calendario de cosecha…— son los gráficos publicados de la
+ * categoría reservada `OVERVIEW`, armados en el constructor.
  */
 export default async function OverviewView({ filters }: OverviewViewProps) {
-  const [overview, c1, c3, c4, digitalDemand] = await Promise.all([
+  const [overview, overviewCharts, digitalDemand] = await Promise.all([
     fetchDashboardOverview(filters),
-    fetchDashboardAnalytics({ ...filters, categoryId: "C1" }),
-    fetchDashboardAnalytics({ ...filters, categoryId: "C3" }),
-    fetchDashboardAnalytics({ ...filters, categoryId: "C4" }),
+    fetchServedChartsOrNull(OVERVIEW_CATEGORY_CODE, filters),
     fetchDigitalDemand(filters),
   ]);
-
-  const genderQuestion = findQuestion(
-    c1.questions,
-    (q) => q.systemField === "farmer.gender",
-  );
-  const chainStageQuestion = findQuestion(c3.questions, (q) =>
-    q.questionText.startsWith("¿En qué etapas de la cadena productiva"),
-  );
-  const harvestQuestion = findQuestion(c4.questions, (q) =>
-    q.questionText.startsWith("¿En qué meses se presenta la cosecha principal"),
-  );
-
-  const departmentCounts = overview.byDepartment.map((bucket) => ({
-    departmentId: bucket.id,
-    departmentName: bucket.name,
-    count: bucket.count,
-  }));
 
   const ageByBucketLabel = new Map(
     digitalDemand.indexByCut.age.map((bucket) => [bucket.label, bucket]),
@@ -114,16 +76,20 @@ export default async function OverviewView({ filters }: OverviewViewProps) {
     label: item.questionText,
     distribution: item.bands.map((band) => band.count),
     meanScore: item.meanScore,
+    total: item.answeredCount,
   }));
 
   // Fase 8: si la muestra global (sin restringir a categoría) está por
   // debajo del umbral, ninguna fila curada tendría datos reales que mostrar
   // — un solo mensaje es más claro que 7 tarjetas diciendo "Sin datos" cada
-  // una por separado. Sin `<KpiStrip />` aquí (corregido 2026-08-05, hallazgo
-  // de `@reviewer`): mientras dure la excepción de D5, mostraría 4 cifras
-  // concretas de juguete justo al lado del aviso de "muestra insuficiente" —
-  // peor que el caso que D5 buscaba evitar.
+  // una por separado.
+  const charts = overviewCharts?.charts ?? [];
+
   if (overview.suppressed) {
+    // Spec 111: las métricas de entidad (p. ej. el mapa de unidades
+    // productivas) no dependen de la muestra de encuestas y traen su propia
+    // supresión; se siguen mostrando debajo del aviso.
+    const entityCharts = charts.filter((c) => c.sourceKind === "entity_metric");
     return (
       <div className="space-y-4">
         {overview.totalCount === 0 ? (
@@ -131,57 +97,35 @@ export default async function OverviewView({ filters }: OverviewViewProps) {
         ) : (
           <SuppressedDataCard reason={`La muestra global con estos filtros es insuficiente para mostrar datos (${overview.totalCount} encuestas, se requieren al menos 5).`} />
         )}
+        {entityCharts.length > 0 && <ChartsGrid charts={entityCharts} />}
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <KpiStrip />
-
-      <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
-        <div className={CARD_CLASS}>
-          {cardHeader("Distribución por cultivo", "S1b/S_REG·4-7 · Dona")}
-          <CropDonut data={overview.byCrop} />
-        </div>
-        <div className={CARD_CLASS}>
-          {cardHeader("Cobertura geográfica", "S1a/S_REG·Ubicación · Mapa")}
-          {/* D6 (Fase 6): el mapa se muestra siempre — `/department-counts`
-              (y aquí `/overview`.byDepartment) ya ignora departmentId/townId
-              por diseño del backend (spec 30), así que ocultarlo cuando hay
-              un departamento activo (como hacía page.tsx antes de la Fase 5)
-              no evitaba ningún dato incorrecto: la distribución nacional es
-              la misma con o sin ese filtro. */}
-          <ColombiaMap data={departmentCounts} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className={CARD_CLASS}>
-          {cardHeader("Género del productor", "S1a/S_REG·15")}
-          {genderQuestion ? (
-            <SingleChoiceChart question={genderQuestion} />
-          ) : (
-            <p className="text-sm text-text-muted">Sin datos</p>
-          )}
-        </div>
-        <div className={CARD_CLASS}>
-          {cardHeader("Rango de edad", "S1a/S_REG·16 · Histograma")}
-          {overview.age ? (
-            <NumericChart question={wrapNumericAggregation(overview.age)} />
-          ) : (
-            <p className="text-sm text-text-muted">Sin datos</p>
-          )}
-        </div>
-        <div className={CARD_CLASS}>
-          {cardHeader("Etapas de la cadena", "S1b/S_REG·10 · BarrasH")}
-          {chainStageQuestion ? (
-            <MultipleChoiceChart question={chainStageQuestion} />
-          ) : (
-            <p className="text-sm text-text-muted">Sin datos</p>
-          )}
-        </div>
-      </div>
+      {/* Spec 111 (A6): el mapa de unidades productivas es un gráfico
+          publicado de OVERVIEW (posición 0, ancho completo) y va primero; la
+          dona de cultivos y la edad (bloques fijos de `/overview`, sin
+          métrica P13) van después, y luego el resto de gráficos publicados. */}
+      <ChartsGrid
+        charts={charts}
+        leadingAfter={charts[0]?.chartKind === "map" ? 1 : 0}
+        leading={[
+          <div key="crop" className={`${CARD_CLASS} h-full`}>
+            {cardHeader("Distribución por cultivo", "S1b/S_REG·4-7 · Dona")}
+            <CropDonut data={overview.byCrop} />
+          </div>,
+          <div key="age" className={`${CARD_CLASS} h-full`}>
+            {cardHeader("Rango de edad", "S1a/S_REG·16 · Histograma")}
+            {overview.age ? (
+              <NumericChart question={wrapNumericAggregation(overview.age)} />
+            ) : (
+              <p className="text-sm text-text-muted">Sin datos</p>
+            )}
+          </div>,
+        ]}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4">
         <div className={CARD_CLASS}>
@@ -203,15 +147,6 @@ export default async function OverviewView({ filters }: OverviewViewProps) {
         </div>
       </div>
 
-      <div className={CARD_CLASS}>
-        {cardHeader("Meses de cosecha principal", "S2.4·23 · Calendario")}
-        {harvestQuestion?.aggregation?.type === "single_choice" ||
-        harvestQuestion?.aggregation?.type === "multiple_choice" ? (
-          <HarvestCalendar options={harvestQuestion.aggregation.options} />
-        ) : (
-          <p className="text-sm text-text-muted">Sin datos</p>
-        )}
-      </div>
     </div>
   );
 }

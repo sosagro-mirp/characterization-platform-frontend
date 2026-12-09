@@ -19,16 +19,14 @@ export function ResponsesAccordion({
     );
   }
 
-  const sections: Record<string, SurveyResponseItem[]> = {};
-  for (const r of responses) {
-    const key = r.sectionTitle ?? "Sin sección";
-    if (!sections[key]) sections[key] = [];
-    sections[key].push(r);
-  }
+  const sections = Map.groupBy(
+    responses,
+    (r) => r.sectionTitle ?? "Sin sección",
+  );
 
   return (
     <div className="space-y-5">
-      {Object.entries(sections).map(([sectionTitle, items]) => (
+      {Array.from(sections, ([sectionTitle, items]) => (
         <div key={sectionTitle}>
           <p className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             {sectionTitle}

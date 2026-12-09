@@ -1,4 +1,4 @@
-import { DashboardFilters } from "@/app/(dashboard)/types";
+import { DashboardFilters, ServedCategory } from "@/app/(dashboard)/types";
 
 /** Buckets fijos de `ageRange` (spec 43, D3) — mismo contrato que
  * `AGE_RANGE_BUCKETS` en `backend/src/dashboard/dashboard-response-filters.config.ts`. */
@@ -12,11 +12,17 @@ export interface DashboardPageState {
   filters: DashboardFilters;
 }
 
-const CATEGORY_ID_PATTERN = /^C([1-9]|1[0-5])$/;
+// Spec 66 (Fase 3, D7, 2026-08-10): C1..C14, no C1..C15 — fusión de C1+C3 y
+// renumeración en cascada de las categorías siguientes. Spec 109 (P2): solo
+// es el respaldo cuando no se pasan los códigos de la API; el dashboard
+// siempre los pasa.
+const CATEGORY_ID_PATTERN = /^C([1-9]|1[0-4])$/;
+
+/** Categoría reservada del resumen general (spec 108, P3): no va en la barra lateral. */
+export const OVERVIEW_CATEGORY_CODE = "OVERVIEW";
 
 /** Mismas claves que `DashboardFilters` — mantener sincronizado al agregar un filtro nuevo. */
 const FILTER_KEYS: (keyof DashboardFilters)[] = [
-  "instrumentId",
   "departmentId",
   "townId",
   "cropId",
@@ -38,23 +44,28 @@ type RawParams = Record<string, string | undefined>;
  * D6 (spec 43): resuelve el estado de la página (vista + categoría + filtros)
  * desde `searchParams`. `view` es puramente derivado de `categoryId` — un
  * `categoryId` válido implica `view=category`; su ausencia o un valor fuera
- * de C1..C15 implica `view=overview`. D2: `instrumentId` y `categoryId` son
- * mutuamente excluyentes — un `categoryId` válido descarta `instrumentId`
- * (la navegación por categoría es la vía principal; el filtro por
- * instrumento queda disponible solo cuando no hay categoría activa).
+ * de C1..C14 implica `view=overview`. Spec 107: `instrumentId` se ignora (la
+ * consulta por instrumento ya no es pública).
  */
-export function parseDashboardParams(raw: RawParams): DashboardPageState {
-  const categoryId =
-    raw.categoryId && CATEGORY_ID_PATTERN.test(raw.categoryId)
-      ? raw.categoryId
-      : undefined;
+export function parseDashboardParams(
+  raw: RawParams,
+  /** Spec 109 (P2): códigos que declara la API; un código fuera de la lista
+   * (inexistente, inactivo o sin gráficos) vuelve al resumen general. */
+  codes?: readonly string[],
+): DashboardPageState {
+  const requested = raw.categoryId;
+  const valid = codes
+    ? !!requested &&
+      requested !== OVERVIEW_CATEGORY_CODE &&
+      codes.includes(requested)
+    : !!requested && CATEGORY_ID_PATTERN.test(requested);
+  const categoryId = valid ? requested : undefined;
 
   const filters: DashboardFilters = {};
   for (const key of FILTER_KEYS) {
     const value = raw[key];
     if (value) filters[key] = value;
   }
-  if (categoryId) delete filters.instrumentId;
 
   return {
     view: categoryId ? "category" : "overview",
@@ -82,4 +93,14 @@ export function buildDashboardQuery(state: DashboardPageState): string {
     if (value) params.set(key, value);
   }
   return params.toString();
+}
+
+/**
+ * Spec 109 — categorías de la barra lateral: las que declara la API (que ya
+ * omite las vacías e inactivas), en su orden, sin `OVERVIEW`.
+ */
+export function visibleCategories<T extends Pick<ServedCategory, "code">>(
+  categories: T[],
+): T[] {
+  return categories.filter((c) => c.code !== OVERVIEW_CATEGORY_CODE);
 }

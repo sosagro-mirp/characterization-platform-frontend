@@ -1,37 +1,49 @@
-import { fetchDashboardAnalytics } from "../api";
+import { fetchServedChartsOrNull } from "../api";
 import { DashboardFilters } from "../types";
 import ViewHeader from "./ViewHeader";
-import KpiStrip from "./KpiStrip";
-import QuestionsAnalysisSection from "./QuestionsAnalysisSection";
+import ChartsGrid from "./ChartsGrid";
+import SuppressedDataCard from "./SuppressedDataCard";
 
 interface CategoryViewProps {
-  /** Ya debe incluir `categoryId` (o `instrumentId` en el drill-down
-   * avanzado de D2) — el llamador decide la fusión, no este componente. */
+  categoryCode: string;
   filters: DashboardFilters;
 }
 
 /**
- * Vista de categoría genérica (spec 43, Fase 7): encabezado + KPI strip +
- * grid de preguntas. Usada para cualquier categoría **excepto C15**, que
- * tiene su propia vista consolidada (`DigitalDemandView`, D4) — y también
- * para el drill-down avanzado por `instrumentId` (D2), que ya no tiene
- * control propio en `GlobalFilterBar` pero sigue siendo una URL válida. A
- * diferencia de la Fase 6, no muestra el mapa — ni el checklist de esta
- * fase ni el diseño lo incluyen para vistas de categoría (solo para
- * "Resumen general").
+ * Vista de categoría (spec 109): encabezado + KPI strip + los gráficos
+ * publicados de la categoría, en el orden y con el ancho configurados en el
+ * constructor. Reemplaza la grilla «una tarjeta por pregunta elegible» del
+ * spec 43/66: ya no hay curaduría en código.
  */
-export default async function CategoryView({
-  filters,
-}: CategoryViewProps) {
-  const data = await fetchDashboardAnalytics(filters);
+export default async function CategoryView({ categoryCode, filters }: CategoryViewProps) {
+  // Una categoría que dejó de tener gráficos públicos (o se desactivó) entre
+  // que se cacheó la barra lateral y esta consulta responde 404: se muestra
+  // un aviso en vez de romper la página.
+  const data = await fetchServedChartsOrNull(categoryCode, filters);
+  if (!data) {
+    return (
+      <ChartsGrid
+        charts={[]}
+        emptyMessage="Esta categoría ya no tiene gráficos publicados. Vuelve al resumen general o elige otra categoría."
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
-      <ViewHeader metadata={data.metadata} />
+      <ViewHeader
+        metadata={
+          data.totalCount !== null
+            ? { totalCount: data.totalCount, filters, dateRange: null }
+            : undefined
+        }
+      />
 
-      <KpiStrip />
+      {data.suppressed && (
+        <SuppressedDataCard reason="La muestra con estos filtros es insuficiente: los gráficos de preguntas se muestran suprimidos." />
+      )}
 
-      <QuestionsAnalysisSection data={data} filters={filters} />
+      <ChartsGrid charts={data.charts} />
     </div>
   );
 }

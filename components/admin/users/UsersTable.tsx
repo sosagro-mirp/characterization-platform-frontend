@@ -3,6 +3,7 @@
 import { Trash2, UsersRound } from "lucide-react";
 import { UserListItem } from "@/app/(admin)/types";
 import Tooltip from "@/components/common/Tooltip";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 const ROLE_LABELS: Record<string, string> = {
   admin: "Administrador",
@@ -42,14 +43,16 @@ export default function UsersTable({ users, onEdit, onDelete }: UsersTableProps)
 
   return (
     <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+      <TableRegion label="Usuarios">
       <table className="w-full text-xs">
+        <caption className="sr-only">Usuarios</caption>
         <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
           <tr>
-            <th className="px-3 py-2.5 text-left">Nombre</th>
-            <th className="px-3 py-2.5 text-left">Correo</th>
-            <th className="px-3 py-2.5 text-left">Rol</th>
-            <th className="px-3 py-2.5 text-left">Creado</th>
-            <th className="px-3 py-2.5 text-right">Acciones</th>
+            <th scope="col" className="px-3 py-2.5 text-left">Nombre</th>
+            <th scope="col" className="px-3 py-2.5 text-left">Correo</th>
+            <th scope="col" className="px-3 py-2.5 text-left">Rol</th>
+            <th scope="col" className="px-3 py-2.5 text-left">Creado</th>
+            <th scope="col" className="px-3 py-2.5 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--border)]">
@@ -105,6 +108,7 @@ export default function UsersTable({ users, onEdit, onDelete }: UsersTableProps)
           ))}
         </tbody>
       </table>
+      </TableRegion>
     </div>
   );
 }

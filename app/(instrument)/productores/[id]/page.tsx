@@ -12,6 +12,7 @@ import type {
 import { getFarmerCoverage } from "@/services/farmers.service";
 import { getFarmerConsentStatus } from "@/services/consents.service";
 import ConsentModal from "@/components/consents/ConsentModal";
+import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
 import {
   consentNoticeForFarmer,
   type ConsentNotice,
@@ -198,34 +199,30 @@ export default function ProductorFichaPage() {
       )}
 
       {confirming && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirmar nueva aplicación"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        <Dialog
+          open
+          onClose={() => setConfirming(null)}
+          title="Confirmar nueva aplicación"
+          description={reapplyConfirmationText(confirming)}
         >
-          <div className="w-full max-w-md space-y-4 rounded-lg bg-[var(--surface-elevated)] p-5 shadow-lg">
-            <p className="text-sm text-[var(--text-primary)]">
-              {reapplyConfirmationText(confirming)}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirming(null)}
-                className={`${btnBase} text-[var(--text-muted)] hover:bg-[var(--surface-muted)]`}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => start(confirming)}
-                className={`${btnBase} bg-brand text-brand-foreground hover:bg-brand-hover`}
-              >
-                Aplicar de nuevo
-              </button>
-            </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirming(null)}
+              className={`${btnBase} text-[var(--text-muted)] hover:bg-[var(--surface-muted)]`}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => start(confirming)}
+              {...dialogAutoFocus}
+              className={`${btnBase} bg-brand text-brand-foreground hover:bg-brand-hover`}
+            >
+              Aplicar de nuevo
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

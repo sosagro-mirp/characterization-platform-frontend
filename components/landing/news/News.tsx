@@ -4,7 +4,7 @@ import { SectionContainer } from "../shared/SectionContainer";
 import { SectionHeading } from "../shared/SectionHeading";
 import { NewsCard } from "./NewsCard";
 
-const sortedNews = [...news].sort((a, b) =>
+const sortedNews = news.toSorted((a, b) =>
   b.date.localeCompare(a.date)
 );
 

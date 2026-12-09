@@ -1,14 +1,23 @@
 import Link from "next/link";
-import { buildDashboardQuery, DashboardPageState } from "@/lib/dashboard/filters";
-import { DashboardCategory } from "../types";
+import {
+  buildDashboardQuery,
+  DashboardPageState,
+  visibleCategories,
+} from "@/lib/dashboard/filters";
+import { ServedCategory } from "../types";
 
 interface DashboardSidebarProps {
-  categories: DashboardCategory[];
+  /** Spec 109: categorías que declara la API (ya sin vacías ni inactivas). */
+  categories: ServedCategory[];
   state: DashboardPageState;
+  /** Ruta base de los enlaces (`/dashboard` público o `/admin/dashboard` privado). */
+  basePath?: string;
 }
 
 /**
- * Sidebar de navegación (spec 43, Fase 5): "Resumen general" + C1–C15.
+ * Sidebar de navegación (spec 43, Fase 5): "Resumen general" + C1–C14 (era
+ * C1–C15 antes de la fusión C1+C3 y renumeración en cascada, spec 66 Fase 3
+ * D7).
  * Server Component — el estado activo se deriva de `state` (ya resuelto en
  * `page.tsx` desde `searchParams`), sin hooks de cliente. Cambiar de vista
  * conserva los filtros activos (D6): cada enlace reusa `state.filters`.
@@ -35,8 +44,9 @@ interface DashboardSidebarProps {
 export default function DashboardSidebar({
   categories,
   state,
+  basePath = "/dashboard",
 }: DashboardSidebarProps) {
-  const overviewHref = `/dashboard?${buildDashboardQuery({ view: "overview", filters: state.filters })}`;
+  const overviewHref = `${basePath}?${buildDashboardQuery({ view: "overview", filters: state.filters })}`;
   const isOverviewActive = state.view === "overview";
 
   return (
@@ -57,17 +67,17 @@ export default function DashboardSidebar({
           Categorías
         </p>
 
-        {categories.map((category) => {
-          const href = `/dashboard?${buildDashboardQuery({
+        {visibleCategories(categories).map((category) => {
+          const href = `${basePath}?${buildDashboardQuery({
             view: "category",
             categoryId: category.code,
             filters: state.filters,
           })}`;
           const active = state.view === "category" && state.categoryId === category.code;
-          const isDigitalDemand = category.code === "C15";
+          const isDigitalDemand = category.code === "C14";
 
           return (
-            <SidebarLink key={category.id} href={href} active={active}>
+            <SidebarLink key={category.code} href={href} active={active}>
               <span className="w-7 shrink-0 text-xs lg:text-[10px] 2xl:text-sm font-bold text-brand-light/60 dark:text-text-muted">
                 {category.code}
               </span>

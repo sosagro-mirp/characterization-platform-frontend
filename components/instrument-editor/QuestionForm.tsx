@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { GitBranch } from "lucide-react";
 import { QuestionDetail, TypeOfQuestionSummary } from "@/app/(admin)/types";
 import { useInstrumentEditorStore } from "@/store/useInstrumentEditorStore";
@@ -48,6 +48,9 @@ export default function QuestionForm({
   const [isSelectionCriteria, setIsSelectionCriteria] = useState(
     question.isSelectionCriteria
   );
+  const [isSensitive, setIsSensitive] = useState(question.isSensitive ?? false);
+  const sensitiveId = useId();
+  const fieldId = useId();
   const [isKeyQuestion, setIsKeyQuestion] = useState(question.isKeyQuestion);
   const [conditionQuestionId, setConditionQuestionId] = useState<string>(
     question.conditionQuestionId ?? ""
@@ -58,9 +61,9 @@ export default function QuestionForm({
   const [showTypeWarning, setShowTypeWarning] = useState(false);
   const [pendingTypeId, setPendingTypeId] = useState<string | null>(null);
 
-  const orderedQuestions = [...sections]
-    .sort((a, b) => a.order - b.order)
-    .flatMap((s) => [...s.questions].sort((a, b) => a.order - b.order));
+  const orderedQuestions = sections
+    .toSorted((a, b) => a.order - b.order)
+    .flatMap((s) => s.questions.toSorted((a, b) => a.order - b.order));
   const currentIdx = orderedQuestions.findIndex(
     (q) => q.questionId === question.questionId
   );
@@ -146,6 +149,13 @@ export default function QuestionForm({
     });
   };
 
+  const handleSensitiveChange = async (checked: boolean) => {
+    setIsSensitive(checked);
+    await updateQuestionInStore(sectionId, question.questionId, {
+      isSensitive: checked,
+    });
+  };
+
   const handleKeyQuestionChange = async (checked: boolean) => {
     setIsKeyQuestion(checked);
     await updateQuestionInStore(sectionId, question.questionId, {
@@ -177,10 +187,11 @@ export default function QuestionForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">
+        <label htmlFor={`${fieldId}-text`} className="block text-sm font-medium text-[var(--text-primary)] mb-1">
           Texto de la pregunta
         </label>
         <textarea
+          id={`${fieldId}-text`}
           rows={3}
           maxLength={255}
           value={text}
@@ -191,10 +202,11 @@ export default function QuestionForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">
+        <label htmlFor={`${fieldId}-type`} className="block text-sm font-medium text-[var(--text-primary)] mb-1">
           Tipo de pregunta
         </label>
         <select
+          id={`${fieldId}-type`}
           value={typeId}
           disabled={hasResponses}
           onChange={(e) => handleTypeChange(e.target.value)}
@@ -254,6 +266,23 @@ export default function QuestionForm({
           </span>
         </label>
 
+        <label htmlFor={sensitiveId} className="flex items-start gap-2.5 text-sm text-[var(--text-primary)] cursor-pointer">
+          <input
+            type="checkbox"
+            id={sensitiveId}
+            checked={isSensitive}
+            onChange={(e) => handleSensitiveChange(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--brand)]"
+          />
+          <span>
+            Dato sensible
+            <span className="mt-0.5 block text-[10.5px] text-[var(--text-muted)]">
+              Por ejemplo, pertenencia étnica. Los criterios de selección que la
+              usan solo se comparten como conteos con agentes de IA.
+            </span>
+          </span>
+        </label>
+
         <label htmlFor="isKeyQuestion" className="flex items-start gap-2.5 text-sm text-[var(--text-primary)] cursor-pointer">
           <input
             type="checkbox"
@@ -300,10 +329,11 @@ export default function QuestionForm({
           </div>
           <div className="space-y-3 p-3.5">
           <div>
-            <label className="block text-xs text-[var(--text-muted)] mb-1">
+            <label htmlFor={`${fieldId}-cond-q`} className="block text-xs text-[var(--text-muted)] mb-1">
               Mostrar solo si la respuesta a…
             </label>
             <select
+              id={`${fieldId}-cond-q`}
               value={conditionQuestionId}
               onChange={(e) => {
                 const newId = e.target.value;
@@ -324,12 +354,12 @@ export default function QuestionForm({
           </div>
           {conditionQuestionId && (
             <div>
-              <label className="block text-xs text-[var(--text-muted)] mb-1">
+              <label id={`${fieldId}-cond-v-label`} htmlFor={`${fieldId}-cond-v`} className="block text-xs text-[var(--text-muted)] mb-1">
                 …es igual a (valor de condición)
               </label>
 
               {conditionTypeName === "yes_no" && (
-                <div className="flex gap-3">
+                <div className="flex gap-3" role="radiogroup" aria-labelledby={`${fieldId}-cond-v-label`}>
                   {[
                     { label: "Sí", value: "true" },
                     { label: "No", value: "false" },
@@ -354,6 +384,7 @@ export default function QuestionForm({
 
               {["single_choice", "likert", "compliance"].includes(conditionTypeName) && (
                 <select
+                  id={`${fieldId}-cond-v`}
                   value={conditionValue}
                   onChange={(e) => {
                     const newVal = e.target.value;
@@ -373,6 +404,7 @@ export default function QuestionForm({
 
               {conditionTypeName === "numeric" && (
                 <input
+                  id={`${fieldId}-cond-v`}
                   type="number"
                   value={conditionValue}
                   onChange={(e) => setConditionValue(e.target.value)}
@@ -383,6 +415,7 @@ export default function QuestionForm({
 
               {(conditionTypeName === "open_text" || conditionTypeName === "") && (
                 <input
+                  id={`${fieldId}-cond-v`}
                   type="text"
                   maxLength={50}
                   value={conditionValue}

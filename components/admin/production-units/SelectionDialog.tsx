@@ -15,11 +15,16 @@ import {
   setSelection,
   type SelectionState,
 } from "@/services/unit-selections.service";
+import { CriteriaSummaryBadge } from "@/components/admin/selection-criteria/CriteriaSummaryBadge";
+import type { CriteriaMatrix } from "@/lib/selection-criteria/types";
+import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
 import { SelectionHistory } from "./SelectionHistory";
 
 interface SelectionDialogProps {
   row: UnitRow;
   columns: CoverageColumn[];
+  /** Spec 113 — matriz de criterios, para mostrar el resumen de la finca. */
+  criteria?: CriteriaMatrix | null;
   onClose: () => void;
   /** Se llama con la decisión guardada, o `reload` si hubo conflicto de versión. */
   onSaved: (state: SelectionState) => void;
@@ -31,6 +36,7 @@ const STATUSES = Object.keys(SELECTION_LABELS) as SelectionStatus[];
 export function SelectionDialog({
   row,
   columns,
+  criteria,
   onClose,
   onSaved,
   onConflict,
@@ -75,25 +81,24 @@ export function SelectionDialog({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Decisión sobre ${row.name}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+    <Dialog
+      open
+      onClose={onClose}
+      // Guardando: un cierre a medias perdería el motivo escrito.
+      blocked={saving}
+      size="lg"
+      titleClassName="text-lg font-semibold text-[var(--text-primary)]"
+      title={`Decisión sobre ${row.name}`}
+      description={
+        <>
+          Decisión actual:{" "}
+          {row.selection
+            ? SELECTION_LABELS[row.selection.status]
+            : "Sin decisión"}
+        </>
+      }
     >
-      <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-        <div>
-          <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-            {row.name}
-          </h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            Decisión actual:{" "}
-            {row.selection
-              ? SELECTION_LABELS[row.selection.status]
-              : "Sin decisión"}
-          </p>
-        </div>
-
+      <div className="mt-4 space-y-4">
         <div className="flex gap-1.5" role="group" aria-label="Decisión">
           {STATUSES.map((s) => (
             <button
@@ -112,6 +117,8 @@ export function SelectionDialog({
           ))}
         </div>
 
+        {criteria && <CriteriaSummaryBadge farmId={row.farmId} matrix={criteria} />}
+
         {warnMissing && (
           <p className="rounded-lg bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--warning-fg)]">
             Esta finca tiene instrumentos pendientes: {missing.join(", ")}. Se
@@ -125,6 +132,7 @@ export function SelectionDialog({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
+            {...dialogAutoFocus}
             className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
           />
         </label>
@@ -172,6 +180,6 @@ export function SelectionDialog({
           <SelectionHistory farmId={row.farmId} />
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { Dialog } from "@/components/ui/Dialog";
+import ConfirmDialog from "@/components/instrument-editor/ConfirmDialog";
 import ConsentForm from "@/components/consents/ConsentForm";
 import type { ConsentPayload } from "@/lib/consents/consentSubmission";
 import type { ConsentRecord } from "@/services/consents.service";
@@ -31,40 +34,55 @@ export default function ConsentModal({
   onAccepted,
   onClose,
 }: ConsentModalProps) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="consent-modal-title"
-    >
-      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-surface p-6 shadow-xl">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <h3
-            id="consent-modal-title"
-            className="text-base font-semibold text-text-primary"
-          >
-            Consentimiento informado
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="shrink-0 rounded-lg p-1 text-text-muted hover:bg-surface-muted transition-colors"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="1.5"
-              stroke="currentColor"
-              className="size-5"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+  const [formState, setFormState] = useState({ dirty: false, submitting: false });
+  const [askDiscard, setAskDiscard] = useState(false);
 
+  // Datos sin enviar (D105-2): el cierre pide confirmación en lugar de perder
+  // el nombre y las autorizaciones. Devolver `false` reabre al instante si el
+  // navegador cierra igual (Esc repetido).
+  function requestClose(): void | false {
+    if (formState.submitting) return false;
+    if (formState.dirty) {
+      setAskDiscard(true);
+      return false;
+    }
+    onClose();
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={requestClose}
+      onCancel={(e) => {
+        if (formState.submitting || formState.dirty) {
+          e.preventDefault();
+          requestClose();
+        }
+      }}
+      title="Consentimiento informado"
+      className="relative"
+      titleClassName="pr-8 text-base font-semibold text-text-primary"
+    >
+      <button
+        type="button"
+        onClick={requestClose}
+        aria-label="Cerrar"
+        className="absolute right-4 top-4 shrink-0 rounded-lg p-1 text-text-muted hover:bg-surface-muted transition-colors"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          strokeWidth="1.5"
+          stroke="currentColor"
+          className="size-5"
+          aria-hidden="true"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div className="mt-4">
         <ConsentForm
           sessionId={sessionId}
           farmerId={farmerId}
@@ -72,8 +90,22 @@ export default function ConsentModal({
           onCaptured={onCaptured}
           defaultRespondentName={defaultRespondentName}
           onAccepted={onAccepted}
+          onStateChange={setFormState}
         />
       </div>
-    </div>
+
+      <ConfirmDialog
+        open={askDiscard}
+        title="¿Descartar el consentimiento?"
+        description="Hay datos sin enviar: el nombre o las autorizaciones marcadas se perderán."
+        confirmLabel="Descartar"
+        destructive
+        onCancel={() => setAskDiscard(false)}
+        onConfirm={() => {
+          setAskDiscard(false);
+          onClose();
+        }}
+      />
+    </Dialog>
   );
 }
