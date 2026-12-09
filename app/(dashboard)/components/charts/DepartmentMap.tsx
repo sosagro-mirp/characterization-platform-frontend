@@ -29,6 +29,7 @@ import {
   type MapUnit,
 } from "@/lib/dashboard/departmentMap";
 import HorizontalBarChart from "./HorizontalBarChart";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 /** Mismo GeoJSON que la landing. */
 const GEO_URL = "/maps/colombia.geo.json";
@@ -432,6 +433,7 @@ function DepartmentDataTable({ title, model, unit }: DepartmentDataTableProps) {
       <summary className="cursor-pointer select-none text-text-primary">
         Ver los datos en una tabla
       </summary>
+      <TableRegion label="Datos por departamento">
       <table className="mt-2 w-full border-collapse text-left">
         <caption className="sr-only">{title} por departamento</caption>
         <thead>
@@ -452,6 +454,7 @@ function DepartmentDataTable({ title, model, unit }: DepartmentDataTableProps) {
           ))}
         </tbody>
       </table>
+      </TableRegion>
     </details>
   );
 }

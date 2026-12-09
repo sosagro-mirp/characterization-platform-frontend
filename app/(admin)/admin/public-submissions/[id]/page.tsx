@@ -23,6 +23,7 @@ import {
   buildProcessBody,
   describeProcessResult,
 } from "@/lib/public-submissions/processPreview";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -338,12 +339,14 @@ export default function PublicSubmissionDetailPage({ params }: PageProps) {
       </div>
 
       <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+        <TableRegion label="Respuestas del envío">
         <table className="w-full text-xs">
+          <caption className="sr-only">Respuestas del envío</caption>
           <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             <tr>
-              <th className="px-3 py-2.5 text-left">Sección</th>
-              <th className="px-3 py-2.5 text-left">Pregunta</th>
-              <th className="px-3 py-2.5 text-left">Respuesta</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Sección</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Pregunta</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Respuesta</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
@@ -360,6 +363,7 @@ export default function PublicSubmissionDetailPage({ params }: PageProps) {
             ))}
           </tbody>
         </table>
+        </TableRegion>
       </div>
 
       {collision && (

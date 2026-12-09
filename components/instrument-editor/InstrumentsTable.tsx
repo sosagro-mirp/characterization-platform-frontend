@@ -10,6 +10,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import Tooltip from "@/components/common/Tooltip";
 import ConfirmDialog from "./ConfirmDialog";
 import DuplicateInstrumentDialog from "./DuplicateInstrumentDialog";
+import { TableRegion } from "@/components/ui/TableRegion";
 
 interface InstrumentsTableProps {
   instruments: InstrumentListItem[];
@@ -62,6 +63,7 @@ export default function InstrumentsTable({ instruments }: InstrumentsTableProps)
         />
         <input
           type="text"
+          aria-label="Buscar instrumento por nombre"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Buscar instrumento por nombre…"
@@ -70,14 +72,16 @@ export default function InstrumentsTable({ instruments }: InstrumentsTableProps)
       </div>
       <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
         {filteredInstruments.length > 0 && (
+          <TableRegion label="Instrumentos">
           <table className="w-full text-xs">
+            <caption className="sr-only">Instrumentos</caption>
             <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[10.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               <tr>
-                <th className="px-3 py-2.5 text-left">Nombre</th>
-                <th className="px-3 py-2.5 text-left">Actualizado el</th>
-                <th className="px-3 py-2.5 text-left">Actores</th>
-                <th className="px-3 py-2.5 text-left">Estado</th>
-                <th className="px-3 py-2.5 text-right">Acciones</th>
+                <th scope="col" className="px-3 py-2.5 text-left">Nombre</th>
+                <th scope="col" className="px-3 py-2.5 text-left">Actualizado el</th>
+                <th scope="col" className="px-3 py-2.5 text-left">Actores</th>
+                <th scope="col" className="px-3 py-2.5 text-left">Estado</th>
+                <th scope="col" className="px-3 py-2.5 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
@@ -176,6 +180,7 @@ export default function InstrumentsTable({ instruments }: InstrumentsTableProps)
               ))}
             </tbody>
           </table>
+          </TableRegion>
         )}
 
         {filteredInstruments.length === 0 && (
