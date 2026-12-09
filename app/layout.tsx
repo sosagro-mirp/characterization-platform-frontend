@@ -9,7 +9,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://sosagro4c.vercel.app"),
+  metadataBase: new URL("https://sosagro.vercel.app"),
   title: {
     default: "SOS Agro 4C",
     template: "%s — SOS Agro 4C",
