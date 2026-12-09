@@ -15,11 +15,15 @@ import {
   setSelection,
   type SelectionState,
 } from "@/services/unit-selections.service";
+import { CriteriaSummaryBadge } from "@/components/admin/selection-criteria/CriteriaSummaryBadge";
+import type { CriteriaMatrix } from "@/lib/selection-criteria/types";
 import { SelectionHistory } from "./SelectionHistory";
 
 interface SelectionDialogProps {
   row: UnitRow;
   columns: CoverageColumn[];
+  /** Spec 113 — matriz de criterios, para mostrar el resumen de la finca. */
+  criteria?: CriteriaMatrix | null;
   onClose: () => void;
   /** Se llama con la decisión guardada, o `reload` si hubo conflicto de versión. */
   onSaved: (state: SelectionState) => void;
@@ -31,6 +35,7 @@ const STATUSES = Object.keys(SELECTION_LABELS) as SelectionStatus[];
 export function SelectionDialog({
   row,
   columns,
+  criteria,
   onClose,
   onSaved,
   onConflict,
@@ -111,6 +116,8 @@ export function SelectionDialog({
             </button>
           ))}
         </div>
+
+        {criteria && <CriteriaSummaryBadge farmId={row.farmId} matrix={criteria} />}
 
         {warnMissing && (
           <p className="rounded-lg bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--warning-fg)]">

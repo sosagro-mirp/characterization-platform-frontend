@@ -1,4 +1,10 @@
-import { DashboardKpi, DashboardQuestion } from "@/app/(dashboard)/types";
+import {
+  DashboardAggregation,
+  DashboardKpi,
+  DashboardQuestion,
+  ServedChart,
+  ServedMetricBucket,
+} from "@/app/(dashboard)/types";
 
 function escapeCsvField(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
@@ -29,12 +35,22 @@ function summarizeAggregation(question: DashboardQuestion): string {
   const aggregation = question.aggregation;
   switch (aggregation.type) {
     case "yes_no":
+      if (aggregation.yesPercentage === null || aggregation.noPercentage === null) {
+        return "Oculto por privacidad";
+      }
       return `Sí: ${aggregation.yesPercentage.toFixed(0)}%, No: ${aggregation.noPercentage.toFixed(0)}%`;
     case "single_choice":
     case "multiple_choice":
     case "compliance":
+      // D2 (spec 66): una opción suprimida (< 5 respuestas) nunca exporta un
+      // porcentaje — el CSV debe reflejar exactamente lo que muestra la
+      // pantalla (criterio de aceptación 4), incluida la supresión.
       return aggregation.options
-        .map((option) => `${option.text} (${option.percentage.toFixed(0)}%)`)
+        .map((option) =>
+          option.suppressed
+            ? `${option.text} (oculto por privacidad)`
+            : `${option.text} (${option.percentage?.toFixed(0)}%)`,
+        )
         .join("; ");
     case "likert":
       return aggregation.meanScore !== null
@@ -45,9 +61,9 @@ function summarizeAggregation(question: DashboardQuestion): string {
     case "numeric_with_unit":
       return aggregation.units
         .map((group) =>
-          group.average !== null
-            ? `${group.unit}: media ${group.average.toFixed(2)}, n=${group.count}`
-            : `${group.unit}: n=${group.count}`,
+          group.suppressed
+            ? `${group.unit} (oculto por privacidad)`
+            : `${group.unit}: media ${group.average?.toFixed(2) ?? "—"}, n=${group.count}`,
         )
         .join("; ");
     default:
@@ -81,4 +97,53 @@ export function kpisToCsv(kpis: DashboardKpi[]): string {
       kpi.suppressed ? "Sí" : "No",
     ]),
   );
+}
+
+/**
+ * Spec 109 — CSV de los gráficos servidos de la vista: una fila por serie,
+ * con lo mismo que muestra la pantalla (incluida la supresión).
+ */
+export function chartsToCsv(charts: ServedChart[]): string {
+  const rows: string[][] = [];
+  for (const chart of charts) {
+    for (const series of chart.series) {
+      const raw = series.aggregation as
+        | DashboardAggregation
+        | { buckets: ServedMetricBucket[] }
+        | null;
+      const aggregation: DashboardAggregation | null =
+        raw && "buckets" in raw
+          ? {
+              type: "single_choice",
+              options: raw.buckets.map((b) => ({
+                optionId: b.id,
+                text: b.name,
+                count: b.count,
+                percentage: b.percentage,
+                value: null,
+                suppressed: b.suppressed ?? false,
+              })),
+            }
+          : raw;
+      const question = {
+        questionId: chart.chartId,
+        questionText: chart.title,
+        questionType: aggregation?.type ?? chart.questionType ?? "",
+        sectionName: "",
+        systemField: null,
+        isInverted: false,
+        answeredCount: series.answeredCount ?? 0,
+        suppressed: series.suppressed,
+        aggregation,
+      } as DashboardQuestion;
+      rows.push([
+        chart.title,
+        chart.series.length > 1 ? series.label : "",
+        chart.instrumentNames.join(" · "),
+        series.answeredCount === null ? "—" : String(series.answeredCount),
+        summarizeAggregation(question),
+      ]);
+    }
+  }
+  return toCsv(["Gráfico", "Serie", "Fuente", "n", "Resumen"], rows);
 }
