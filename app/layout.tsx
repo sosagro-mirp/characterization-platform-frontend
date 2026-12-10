@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import "./globals.css";
 
 const jetbrainsMono = JetBrains_Mono({
@@ -9,7 +10,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://sosagro4c.vercel.app"),
+  metadataBase: new URL("https://sosagro.vercel.app"),
   title: {
     default: "SOS Agro 4C",
     template: "%s — SOS Agro 4C",
@@ -50,15 +51,22 @@ const THEME_INIT_SCRIPT = `
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Spec 106 — leer la cabecera obliga a renderizar cada petición (el nonce es
+  // distinto en cada una). `middleware.ts` lo fija en `x-nonce`.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="es" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          nonce={nonce}
+          // El navegador oculta el valor del nonce en el DOM (`nonce=""`), y React lo marca como diferencia.
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body
         className={`${jetbrainsMono.variable} ${jetbrainsMono.className} antialiased`}

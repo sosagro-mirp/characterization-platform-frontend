@@ -122,3 +122,21 @@ describe("middleware", () => {
     );
   });
 });
+
+describe("middleware — nonce de la CSP estricta (spec 106)", () => {
+  it("emite la CSP estricta en Report-Only con un nonce y Reporting-Endpoints", () => {
+    const res = middleware(makeRequest("/"));
+    const csp = res.headers.get("content-security-policy-report-only") ?? "";
+    expect(csp).toMatch(/script-src [^;]*'nonce-[A-Za-z0-9+/=]+'/);
+    expect(csp).not.toMatch(/script-src [^;]*'unsafe-inline'/);
+    expect(res.headers.get("reporting-endpoints")).toMatch(/^csp-endpoint="/);
+  });
+
+  it("genera un nonce distinto en cada petición", () => {
+    const nonceOf = (r: Response) =>
+      r.headers.get("content-security-policy-report-only")!.match(/'nonce-([^']+)'/)![1];
+    expect(nonceOf(middleware(makeRequest("/")))).not.toBe(
+      nonceOf(middleware(makeRequest("/"))),
+    );
+  });
+});

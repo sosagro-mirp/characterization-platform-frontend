@@ -31,10 +31,10 @@ const Footer = () => {
               aria-label="Inicio — SOS Agro 4C"
             >
               <Image
-                src="/logo-horizontal.png"
+                src="/logo-horizontal-336.png"
                 alt="Sos Agro 4.C"
-                width={2319}
-                height={663}
+                width={336}
+                height={96}
                 className="h-12 w-auto shrink-0"
               />
             </Link>
