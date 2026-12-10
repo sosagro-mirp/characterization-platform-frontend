@@ -79,9 +79,9 @@ export function Hero() {
                   srcSet={heroImage.srcSet}
                   sizes={heroImage.sizes}
                 />
-                {/* eslint-disable-next-line @next/next/no-img-element -- art direction con getImageProps */}
                 <img
                   {...heroImage}
+                  alt={heroImage.alt}
                   src={EMPTY_IMAGE}
                   srcSet={undefined}
                   sizes={undefined}

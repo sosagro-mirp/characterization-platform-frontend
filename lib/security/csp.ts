@@ -59,5 +59,6 @@ export function buildReportingEndpointsHeader(): string {
 
 /** Nonce aleatorio de 128 bits en base64 (Web Crypto: corre en el runtime del middleware). */
 export function generateNonce(): string {
-  return btoa(crypto.randomUUID());
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return btoa(String.fromCharCode(...bytes));
 }

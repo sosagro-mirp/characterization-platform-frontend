@@ -5,13 +5,16 @@
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_REPORTS = 10;
 const MAX_SAMPLE_CHARS = 40;
+const MAX_URL_CHARS = 200;
 
 /** Deja solo origen + ruta: sin query ni fragmento, que pueden llevar tokens. */
 function stripUrl(value: unknown): string {
   if (typeof value !== "string" || value === "") return "";
   try {
     const url = new URL(value);
-    return `${url.origin}${url.pathname}`;
+    // `data:` y `blob:` llevan contenido en la ruta: basta con el esquema.
+    if (url.protocol !== "http:" && url.protocol !== "https:") return url.protocol;
+    return `${url.origin}${url.pathname}`.slice(0, MAX_URL_CHARS);
   } catch {
     // `inline`, `eval`, `data`, etc.
     return value.slice(0, 32);
@@ -52,13 +55,29 @@ function extractBodies(payload: unknown): Record<string, unknown>[] {
   return [];
 }
 
-export async function POST(request: Request) {
-  const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > MAX_BODY_BYTES) return new Response(null, { status: 204 });
+/** Lee el cuerpo en bytes y corta al pasar el tope, venga o no `content-length`. */
+async function readLimited(request: Request): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
 
+export async function POST(request: Request) {
   try {
-    const raw = await request.text();
-    if (raw.length > MAX_BODY_BYTES) return new Response(null, { status: 204 });
+    const raw = await readLimited(request);
+    if (raw === null) return new Response(null, { status: 204 });
     const reports = extractBodies(JSON.parse(raw)).slice(0, MAX_REPORTS);
     for (const report of reports) {
       console.warn("[csp-report]", JSON.stringify(summarize(report)));
