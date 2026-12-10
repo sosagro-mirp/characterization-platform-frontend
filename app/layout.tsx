@@ -62,7 +62,11 @@ export default async function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          nonce={nonce}
+          // El navegador oculta el valor del nonce en el DOM (`nonce=""`), y React lo marca como diferencia.
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body
         className={`${jetbrainsMono.variable} ${jetbrainsMono.className} antialiased`}
