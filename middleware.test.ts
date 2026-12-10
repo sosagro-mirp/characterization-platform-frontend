@@ -132,6 +132,30 @@ describe("middleware — nonce de la CSP estricta (spec 106)", () => {
     expect(res.headers.get("reporting-endpoints")).toMatch(/^csp-endpoint="/);
   });
 
+  // bug/frontend-csp-nonce-prod — en producción Next leía el nonce de la
+  // cabecera `content-security-policy` de la petición y sus scripts salían sin él.
+  it("pasa la política estricta a Next en la cabecera content-security-policy de la petición", () => {
+    const res = middleware(makeRequest("/"));
+    const sent = res.headers.get("content-security-policy-report-only") ?? "";
+    const forNext = res.headers.get("x-middleware-request-content-security-policy") ?? "";
+    expect(forNext).toBe(sent);
+    expect(res.headers.get("x-middleware-override-headers")).toContain(
+      "content-security-policy",
+    );
+  });
+
+  it("no sirve ninguna CSP aplicada en cabecera (Next la copiaría a la petición)", () => {
+    const res = middleware(makeRequest("/"));
+    expect(res.headers.get("content-security-policy")).toBeNull();
+  });
+
+  it("declara el endpoint de reportes con URL absoluta del mismo origen", () => {
+    const res = middleware(makeRequest("/login"));
+    expect(res.headers.get("reporting-endpoints")).toBe(
+      'csp-endpoint="https://app.sosagro.test/api/csp-report"',
+    );
+  });
+
   it("genera un nonce distinto en cada petición", () => {
     const nonceOf = (r: Response) =>
       r.headers.get("content-security-policy-report-only")!.match(/'nonce-([^']+)'/)![1];

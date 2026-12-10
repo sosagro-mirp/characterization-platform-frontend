@@ -11,6 +11,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const MEDIA_ORIGIN =
   "https://sosagro-media.0000000000000000000000000000000.r2.cloudflarestorage.com";
 
+// Spec 106 (bug/frontend-csp-nonce-prod): la CSP aplicada salió de
+// `next.config.ts` y va en un <meta> del layout, construida por
+// `legacyCspFromEnv()` con el origen tal como llega en la variable de entorno.
 async function loadCsp(mediaOrigin: string | undefined): Promise<Map<string, string>> {
   vi.resetModules();
   if (mediaOrigin === undefined) {
@@ -18,9 +21,8 @@ async function loadCsp(mediaOrigin: string | undefined): Promise<Map<string, str
   } else {
     vi.stubEnv("NEXT_PUBLIC_MEDIA_ORIGIN", mediaOrigin);
   }
-  const { default: nextConfig } = await import("./next.config");
-  const rules = await nextConfig.headers!();
-  const csp = rules[0].headers.find((h) => h.key === "Content-Security-Policy")!.value;
+  const { legacyCspFromEnv } = await import("./lib/security/legacyCsp");
+  const csp = legacyCspFromEnv();
   return new Map(
     csp.split(";").map((d) => {
       const [name, ...sources] = d.trim().split(/\s+/);
