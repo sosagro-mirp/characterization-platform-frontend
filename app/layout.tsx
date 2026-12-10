@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
+import { legacyCspFromEnv } from "@/lib/security/legacyCsp";
 import "./globals.css";
 
 const jetbrainsMono = JetBrains_Mono({
@@ -62,6 +63,10 @@ export default async function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <head>
+        {/* Spec 106 — CSP laxa aplicada (etapa A). Va en <meta> y no en cabecera:
+            una CSP en cabecera pisa la estricta que lee Next y deja sus scripts
+            sin nonce (bug/frontend-csp-nonce-prod). */}
+        <meta httpEquiv="Content-Security-Policy" content={legacyCspFromEnv()} />
         <script
           nonce={nonce}
           // El navegador oculta el valor del nonce en el DOM (`nonce=""`), y React lo marca como diferencia.

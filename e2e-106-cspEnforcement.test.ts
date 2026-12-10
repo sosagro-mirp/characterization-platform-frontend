@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -35,5 +36,25 @@ describe("e2e-106 — Aplicación de la CSP estricta (etapa B)", () => {
     for (const policy of policies) {
       expect(scriptSrc(policy.value), policy.key).not.toContain("'unsafe-inline'");
     }
+  });
+
+  // bug/frontend-csp-nonce-prod: la laxa pasó a un <meta> del layout. El caso de
+  // arriba ya no la ve, así que estos dos cubren el resto de C9.
+  it("C9 — el layout ya no aplica la CSP laxa por <meta>", () => {
+    const layout = readFileSync("app/layout.tsx", "utf8");
+    expect(layout).not.toContain("legacyCspFromEnv");
+    expect(layout).not.toMatch(/httpEquiv="Content-Security-Policy"/);
+  });
+
+  it("C9 — la política estricta se sirve aplicada, con nonce y sin 'unsafe-inline'", async () => {
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "production");
+    const { NextRequest } = await import("next/server");
+    const { middleware } = await import("./middleware");
+    const res = middleware(new NextRequest("https://app.sosagro.test/"));
+    const enforced = res.headers.get("content-security-policy") ?? "";
+    expect(scriptSrc(enforced)).toContain("'strict-dynamic'");
+    expect(scriptSrc(enforced).some((s) => s.startsWith("'nonce-"))).toBe(true);
+    expect(scriptSrc(enforced)).not.toContain("'unsafe-inline'");
   });
 });

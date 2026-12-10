@@ -2,7 +2,9 @@
 // Registra un resumen saneado en los logs; nunca guarda query strings, hashes
 // de URL ni el cuerpo completo.
 
-const MAX_BODY_BYTES = 16 * 1024;
+// Chrome agrupa los reportes y cada uno repite la política completa: un lote de
+// ~40 violaciones pasa de 50 KB (bug/frontend-csp-nonce-prod).
+const MAX_BODY_BYTES = 256 * 1024;
 const MAX_REPORTS = 10;
 const MAX_SAMPLE_CHARS = 40;
 const MAX_URL_CHARS = 200;
@@ -77,7 +79,10 @@ async function readLimited(request: Request): Promise<string | null> {
 export async function POST(request: Request) {
   try {
     const raw = await readLimited(request);
-    if (raw === null) return new Response(null, { status: 204 });
+    if (raw === null) {
+      console.warn("[csp-report]", JSON.stringify({ dropped: "body-too-large" }));
+      return new Response(null, { status: 204 });
+    }
     const reports = extractBodies(JSON.parse(raw)).slice(0, MAX_REPORTS);
     for (const report of reports) {
       console.warn("[csp-report]", JSON.stringify(summarize(report)));

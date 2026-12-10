@@ -73,6 +73,30 @@ describe("POST /api/csp-report", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  // bug/frontend-csp-nonce-prod — Chrome agrupa los reportes: un lote de ~40
+  // violaciones supera los 16 KB y se descartaba sin dejar rastro.
+  it("acepta un lote reports+json de ~60 KB", async () => {
+    const violation = {
+      type: "csp-violation",
+      body: {
+        effectiveDirective: "script-src-elem",
+        blockedURL: "inline",
+        originalPolicy: "x".repeat(1400),
+      },
+    };
+    const batch = JSON.stringify(Array(40).fill(violation));
+    expect(new TextEncoder().encode(batch).byteLength).toBeGreaterThan(50 * 1024);
+    const res = await send(batch, "application/reports+json");
+    expect(res.status).toBe(204);
+    expect(logged()).toHaveLength(10);
+  });
+
+  it("deja una línea en el log cuando descarta un cuerpo demasiado grande", async () => {
+    const res = await send("x".repeat(300 * 1024), "application/reports+json");
+    expect(res.status).toBe(204);
+    expect(logged()).toEqual([{ dropped: "body-too-large" }]);
+  });
+
   it("responde 204 ante un cuerpo ilegible", async () => {
     expect((await send("no es json")).status).toBe(204);
     expect(warn).not.toHaveBeenCalled();
