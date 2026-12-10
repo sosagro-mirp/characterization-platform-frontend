@@ -1,7 +1,18 @@
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { project } from "../../../lib/landing-content";
 import { HeroBadge } from "./HeroBadge";
+
+const EMPTY_IMAGE =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+const { props: heroImage } = getImageProps({
+  src: "/campesino.jpg",
+  alt: "Agricultor en una unidad productiva de las zonas de impacto del proyecto",
+  fill: true,
+  sizes: "40vw",
+  className: "object-cover",
+});
 
 export function Hero() {
   return (
@@ -60,14 +71,24 @@ export function Hero() {
 
           <figure className="hidden lg:flex flex-col gap-2">
             <div className="relative min-h-72 overflow-hidden rounded-2xl border border-white/10 shadow-lg lg:min-h-[26rem]">
-              <Image
-                src="/campesino.jpg"
-                alt="Agricultor en una unidad productiva de las zonas de impacto del proyecto"
-                fill
-                sizes="(min-width: 1024px) 40vw, 100vw"
-                className="object-cover"
-                priority
-              />
+              {/* Dirección de arte: la figura está oculta bajo `lg`, así que la imagen solo se pide en
+                  escritorio. El `<img>` de respaldo apunta a un GIF vacío para que el móvil no descargue nada. */}
+              <picture>
+                <source
+                  media="(min-width: 1024px)"
+                  srcSet={heroImage.srcSet}
+                  sizes={heroImage.sizes}
+                />
+                <img
+                  {...heroImage}
+                  alt={heroImage.alt}
+                  src={EMPTY_IMAGE}
+                  srcSet={undefined}
+                  sizes={undefined}
+                  loading="eager"
+                  fetchPriority="high"
+                />
+              </picture>
             </div>
             <figcaption className="text-xs leading-relaxed text-white/60 text-pretty">
               Unidad productiva beneficiaria en una de las seis regiones de
