@@ -155,7 +155,9 @@ export function ResponsesAccordion({
                         <ul className="mt-1.5 space-y-1.5">
                           {history.length === 0 && (
                             <li className="text-xs text-[var(--text-muted)]">
-                              Cargando historial…
+                              {historyFailed
+                                ? "No se pudo cargar el historial."
+                                : "Cargando historial…"}
                             </li>
                           )}
                           {history.map((e) => (
