@@ -78,6 +78,8 @@ export function CorrectResponseDialog({
   const [value, setValue] = useState<CorrectionValue>({});
   const [reason, setReason] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
+  // El error de valor recae en el selector de unidad (y no en el número) cuando falta la unidad.
+  const [unitInvalid, setUnitInvalid] = useState(false);
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
@@ -148,6 +150,9 @@ export function CorrectResponseDialog({
       } else {
         setReasonError(null);
         setFieldError(built.error);
+        setUnitInvalid(
+          question?.type.name === "numeric_with_unit" && !value.optionId,
+        );
       }
       setFocusTick((n) => n + 1);
       return;
@@ -272,6 +277,7 @@ export function CorrectResponseDialog({
                 value={value}
                 onChange={setValue}
                 error={fieldError}
+                unitInvalid={unitInvalid}
                 otherSelected={!!otherSelected}
               />
             </div>
@@ -407,6 +413,7 @@ interface ValueFieldProps {
   value: CorrectionValue;
   onChange: (v: CorrectionValue) => void;
   error: string | null;
+  unitInvalid: boolean;
   otherSelected: boolean;
 }
 
@@ -417,6 +424,7 @@ function ValueField({
   value,
   onChange,
   error,
+  unitInvalid,
   otherSelected,
 }: ValueFieldProps) {
   const errorId = `${formId}-value-error`;
@@ -424,8 +432,6 @@ function ValueField({
     "aria-invalid": error ? true : undefined,
     "aria-describedby": error ? errorId : undefined,
   } as const;
-  // El error de «Elige la unidad.» marca el selector de unidad, no el número.
-  const unitInvalid = !!error && /unidad/i.test(error);
   const numberProps = unitInvalid ? {} : common;
   const unitProps = unitInvalid ? common : {};
   const label = (text: string) => (
@@ -530,6 +536,7 @@ function ValueField({
         </legend>
         <div
           role="radiogroup"
+          tabIndex={-1}
           aria-label="Nuevo valor"
           className="mt-1 flex gap-4"
           {...common}
@@ -605,6 +612,7 @@ function ValueField({
       {useRadios ? (
         <div
           role="radiogroup"
+          tabIndex={-1}
           aria-label="Nueva opción"
           className="mt-1 space-y-1.5"
           {...common}
