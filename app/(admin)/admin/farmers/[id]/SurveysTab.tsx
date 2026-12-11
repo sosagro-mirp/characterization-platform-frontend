@@ -100,12 +100,20 @@ export function SurveysTab({
     }
   }
 
-  /** Recarga las respuestas de una encuesta; devuelve la revisión vigente o `null`. */
-  async function reloadResponses(surveyId: string): Promise<number | null> {
+  /** Recarga las respuestas; devuelve la revisión vigente y las filas de esa pregunta, o `null`. */
+  async function reloadResponses(
+    surveyId: string,
+    questionId?: string,
+  ): Promise<{ revision: number; rows: SurveyResponseItem[] } | null> {
     try {
       const data = await getSurveyResponses(surveyId);
       setResponsesMap((prev) => ({ ...prev, [surveyId]: data }));
-      return data.correctionRevision ?? 0;
+      return {
+        revision: data.correctionRevision ?? 0,
+        rows: questionId
+          ? data.responses.filter((r) => r.questionId === questionId)
+          : [],
+      };
     } catch {
       return null;
     }
@@ -257,7 +265,9 @@ export function SurveysTab({
           revision={responsesMap[correcting.surveyId]?.correctionRevision ?? 0}
           onClose={() => setCorrecting(null)}
           onSaved={(result) => handleSaved(correcting.surveyId, result)}
-          onReload={() => reloadResponses(correcting.surveyId)}
+          onReload={() =>
+            reloadResponses(correcting.surveyId, correcting.rows[0].questionId)
+          }
         />
       )}
     </div>

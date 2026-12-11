@@ -7,7 +7,6 @@ import type {
   SurveyResponseItem,
 } from "@/app/(admin)/types";
 import { MediaEvidence } from "@/components/inputs/MediaAttachmentViewer";
-import { isCorrectable } from "@/lib/responses/correction";
 import { formatResponseValue } from "@/lib/responses/formatResponseValue";
 import { getSurveyCorrections } from "@/services/surveys.service";
 
@@ -54,16 +53,21 @@ export function ResponsesAccordion({
   onCorrect?: (rows: SurveyResponseItem[]) => void;
 }) {
   const [events, setEvents] = useState<CorrectionEvent[]>([]);
+  const [historyFailed, setHistoryFailed] = useState(false);
 
   useEffect(() => {
     if (!surveyId || correctionRevision === 0) return;
     let cancelled = false;
     getSurveyCorrections(surveyId)
       .then((r) => {
-        if (!cancelled) setEvents(r.items);
+        if (!cancelled) {
+          setEvents(r.items);
+          setHistoryFailed(false);
+        }
       })
       .catch(() => {
         // El historial es complementario: sin él la lista de respuestas sigue útil.
+        if (!cancelled) setHistoryFailed(true);
       });
     return () => {
       cancelled = true;
@@ -99,17 +103,12 @@ export function ResponsesAccordion({
               const history = events.filter(
                 (e) => e.questionId === r.questionId,
               );
+              // El servidor decide qué se puede corregir (identidad, archivada, multimedia).
               const showButton =
                 canCorrect &&
                 !!onCorrect &&
                 isFirstOfQuestion &&
-                // El servidor decide lo demás (identidad, archivada); aquí se oculta lo evidente.
-                isCorrectable({
-                  questionType: r.questionType,
-                  systemField: null,
-                  archivedAt: null,
-                  options: [],
-                });
+                r.correctable !== false;
               return (
                 <div
                   key={r.responseId}

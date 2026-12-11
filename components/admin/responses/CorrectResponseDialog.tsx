@@ -9,6 +9,8 @@ import {
   type FormEvent,
 } from "react";
 import { Dialog, dialogAutoFocus } from "@/components/ui/Dialog";
+import { FieldError } from "@/components/ui/FieldError";
+import { focusFirstInvalid } from "@/lib/forms/focusFirstInvalid";
 import { ApiError } from "@/lib/apiClient";
 import {
   CORRECTION_REASON_MAX,
@@ -35,8 +37,11 @@ interface CorrectResponseDialogProps {
   revision: number;
   onClose: () => void;
   onSaved: (result: CorrectionResult) => void;
-  /** 409: recarga las respuestas y devuelve la revisión vigente (o `null` si falló). */
-  onReload: () => Promise<number | null>;
+  /** 409: recarga las respuestas y devuelve la revisión vigente y las filas actuales de la pregunta (o `null` si falló). */
+  onReload: () => Promise<{
+    revision: number;
+    rows: SurveyResponseItem[];
+  } | null>;
 }
 
 const RADIO_LIMIT = 5;
@@ -58,12 +63,13 @@ function bodyOf(err: unknown): { code?: string; currentRevision?: number } {
  */
 export function CorrectResponseDialog({
   surveyId,
-  rows,
+  rows: initialRows,
   revision: initialRevision,
   onClose,
   onSaved,
   onReload,
 }: CorrectResponseDialogProps) {
+  const [rows, setRows] = useState(initialRows);
   const first = rows[0];
   const formId = useId();
   const [question, setQuestion] = useState<QuestionDetail | null>(null);
@@ -76,8 +82,13 @@ export function CorrectResponseDialog({
   const [serverError, setServerError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [saving, setSaving] = useState(false);
-  const fieldRef = useRef<HTMLDivElement>(null);
-  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Cada intento fallido de validación pide mover el foco al primer campo inválido.
+  const [focusTick, setFocusTick] = useState(0);
+
+  useEffect(() => {
+    if (focusTick > 0) focusFirstInvalid(formRef.current);
+  }, [focusTick]);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,21 +140,16 @@ export function CorrectResponseDialog({
     setServerError(null);
     const built = buildCorrectionPayload(correctable, value, reason, revision);
     if (!built.ok) {
-      // El motivo se valida aparte para llevar el foco al campo que falla.
-      const reasonProblem =
-        reason.trim().length < CORRECTION_REASON_MIN ||
-        reason.trim().length > CORRECTION_REASON_MAX;
-      if (reasonProblem) {
+      // El motivo se distingue del valor para marcar el campo que falla.
+      const length = reason.trim().length;
+      if (length < CORRECTION_REASON_MIN || length > CORRECTION_REASON_MAX) {
         setFieldError(null);
         setReasonError(built.error);
-        reasonRef.current?.focus();
       } else {
         setReasonError(null);
         setFieldError(built.error);
-        fieldRef.current
-          ?.querySelector<HTMLElement>("input,select,textarea")
-          ?.focus();
       }
+      setFocusTick((n) => n + 1);
       return;
     }
     setFieldError(null);
@@ -177,17 +183,26 @@ export function CorrectResponseDialog({
 
   async function handleReload() {
     setSaving(true);
-    const next = await onReload();
+    const fresh = await onReload();
     setSaving(false);
-    if (next === null) {
+    if (!fresh) {
       setServerError(
         "No se pudo recargar la encuesta. Cierra este diálogo y vuelve a abrirlo.",
       );
       return;
     }
-    setRevision(next);
+    setRevision(fresh.revision);
+    if (fresh.rows.length > 0) {
+      // El valor actual y la precarga pasan a ser los de la corrección ajena.
+      setRows(fresh.rows);
+      if (question) setValue(prefill(question, fresh.rows));
+    }
     setConflict(false);
-    setServerError("Datos recargados. Revisa el valor y guarda de nuevo.");
+    setFieldError(null);
+    setReasonError(null);
+    setServerError(
+      "Datos recargados: revisa el valor actual y guarda de nuevo.",
+    );
   }
 
   const type = question?.type.name;
@@ -248,7 +263,7 @@ export function CorrectResponseDialog({
 
         {question && correctable && isCorrectable(correctable) && (
           <>
-            <div ref={fieldRef}>
+            <div>
               <ValueField
                 formId={formId}
                 type={type!}
@@ -270,7 +285,6 @@ export function CorrectResponseDialog({
               <textarea
                 id={`${formId}-reason`}
                 name="reason"
-                ref={reasonRef}
                 rows={3}
                 required
                 minLength={CORRECTION_REASON_MIN}
@@ -291,15 +305,7 @@ export function CorrectResponseDialog({
                 De {CORRECTION_REASON_MIN} a {CORRECTION_REASON_MAX} caracteres
                 ({reason.trim().length} escritos). Quedará en el historial.
               </p>
-              {reasonError && (
-                <p
-                  id={`${formId}-reason-error`}
-                  role="alert"
-                  className="mt-1 text-xs text-[var(--danger-fg)]"
-                >
-                  {reasonError}
-                </p>
-              )}
+              <FieldError id={`${formId}-reason-error`} message={reasonError} />
             </div>
           </>
         )}
@@ -307,7 +313,11 @@ export function CorrectResponseDialog({
         {serverError && (
           <p
             role="alert"
-            className="rounded-md bg-[var(--warning-bg)] px-3 py-2 text-sm text-[var(--warning-fg)]"
+            className={`rounded-md px-3 py-2 text-sm ${
+              conflict || serverError.startsWith("Datos recargados")
+                ? "bg-[var(--warning-bg)] text-[var(--warning-fg)]"
+                : "bg-[var(--danger-bg)] text-[var(--danger-fg)]"
+            }`}
           >
             {serverError}
           </p>
@@ -412,6 +422,10 @@ function ValueField({
     "aria-invalid": error ? true : undefined,
     "aria-describedby": error ? errorId : undefined,
   } as const;
+  // El error de «Elige la unidad.» marca el selector de unidad, no el número.
+  const unitInvalid = !!error && /unidad/i.test(error);
+  const numberProps = unitInvalid ? {} : common;
+  const unitProps = unitInvalid ? common : {};
   const label = (text: string) => (
     <label
       htmlFor={`${formId}-value`}
@@ -420,15 +434,7 @@ function ValueField({
       {text} <span aria-hidden="true">*</span>
     </label>
   );
-  const errorNode = error && (
-    <p
-      id={errorId}
-      role="alert"
-      className="mt-1 text-xs text-[var(--danger-fg)]"
-    >
-      {error}
-    </p>
-  );
+  const errorNode = <FieldError id={errorId} message={error} />;
   const otherInput = otherSelected && (
     <div className="mt-2">
       <label
@@ -487,7 +493,7 @@ function ValueField({
               })
             }
             className={inputClass}
-            {...common}
+            {...numberProps}
           />
           {type === "numeric_with_unit" && (
             <select
@@ -498,6 +504,7 @@ function ValueField({
                 onChange({ ...value, optionId: e.target.value || null })
               }
               className={`${inputClass} max-w-40`}
+              {...unitProps}
             >
               <option value="">Unidad…</option>
               {options.map((o) => (
@@ -515,11 +522,16 @@ function ValueField({
 
   if (type === "yes_no") {
     return (
-      <fieldset {...common}>
+      <fieldset>
         <legend className="text-sm font-medium text-[var(--text-primary)]">
           Nuevo valor <span aria-hidden="true">*</span>
         </legend>
-        <div className="mt-1 flex gap-4">
+        <div
+          role="radiogroup"
+          aria-label="Nuevo valor"
+          className="mt-1 flex gap-4"
+          {...common}
+        >
           {[
             { label: "Sí", v: true },
             { label: "No", v: false },
@@ -547,7 +559,7 @@ function ValueField({
   if (type === "multiple_choice") {
     const selected = new Set(value.optionIds ?? []);
     return (
-      <fieldset {...common}>
+      <fieldset>
         <legend className="text-sm font-medium text-[var(--text-primary)]">
           Nuevas opciones <span aria-hidden="true">*</span>
         </legend>
@@ -561,6 +573,7 @@ function ValueField({
                 type="checkbox"
                 name="optionIds"
                 value={o.optionId}
+                {...common}
                 checked={selected.has(o.optionId)}
                 onChange={(e) => {
                   const next = new Set(selected);
@@ -583,12 +596,17 @@ function ValueField({
   // single_choice, likert, compliance
   const useRadios = options.length <= RADIO_LIMIT;
   return (
-    <fieldset {...common}>
+    <fieldset>
       <legend className="text-sm font-medium text-[var(--text-primary)]">
         Nueva opción <span aria-hidden="true">*</span>
       </legend>
       {useRadios ? (
-        <div className="mt-1 space-y-1.5">
+        <div
+          role="radiogroup"
+          aria-label="Nueva opción"
+          className="mt-1 space-y-1.5"
+          {...common}
+        >
           {options.map((o) => (
             <label
               key={o.optionId}
@@ -615,6 +633,7 @@ function ValueField({
             onChange({ ...value, optionId: e.target.value || null })
           }
           className={`mt-1 ${inputClass}`}
+          {...common}
         >
           <option value="">Elige una opción…</option>
           {options.map((o) => (

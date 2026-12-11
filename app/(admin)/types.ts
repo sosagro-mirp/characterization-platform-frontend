@@ -421,6 +421,8 @@ export interface SurveyResponseItem {
   originalFilename: string | null;
   /** Spec 118 — la respuesta fue corregida tras sincronizar. */
   corrected?: boolean;
+  /** Spec 118 — el servidor dice si la pregunta admite corrección (identidad, archivada, multimedia → `false`). */
+  correctable?: boolean;
 }
 
 export interface SurveyResponsesResult {
