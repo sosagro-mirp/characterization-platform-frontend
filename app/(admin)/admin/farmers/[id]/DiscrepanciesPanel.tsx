@@ -82,7 +82,9 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
         await load();
       } else {
         setError(
-          err instanceof Error ? err.message : "No se pudo resolver la diferencia.",
+          err instanceof Error
+            ? err.message
+            : "No se pudo resolver la diferencia.",
         );
       }
     } finally {
@@ -99,22 +101,33 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
           Diferencias por revisar ({items.length})
         </h2>
         <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
-          Valores enviados en una encuesta que difieren de los ya guardados. Aplícalos o descártalos.
+          Valores enviados en una encuesta que difieren de los ya guardados.
+          Aplícalos o descártalos.
         </p>
       </div>
 
       {blocked && (
-        <p className="bg-[var(--warning-bg)] px-4 py-2 text-xs text-[var(--warning-fg)]" role="status">
-          Hay cambios sin guardar en «Datos». Guárdalos o cancélalos antes de resolver diferencias.
+        <p
+          className="bg-[var(--warning-bg)] px-4 py-2 text-xs text-[var(--warning-fg)]"
+          role="status"
+        >
+          Hay cambios sin guardar en «Datos». Guárdalos o cancélalos antes de
+          resolver diferencias.
         </p>
       )}
       {notice && (
-        <p className="bg-[var(--info-bg)] px-4 py-2 text-xs text-[var(--info-fg)]" role="status">
+        <p
+          className="bg-[var(--info-bg)] px-4 py-2 text-xs text-[var(--info-fg)]"
+          role="status"
+        >
           {notice}
         </p>
       )}
       {error && (
-        <p className="bg-[var(--danger-bg)] px-4 py-2 text-xs text-[var(--danger-fg)]" role="alert">
+        <p
+          className="bg-[var(--danger-bg)] px-4 py-2 text-xs text-[var(--danger-fg)]"
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -128,7 +141,8 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-[var(--text-primary)]">
-                    {ENTITY_LABELS[d.entityType]}: {humanizeDiscrepancyField(d.field)}
+                    {ENTITY_LABELS[d.entityType]}:{" "}
+                    {humanizeDiscrepancyField(d.field)}
                     {d.isStale && (
                       <span className="ml-2 rounded-full bg-[var(--warning-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--warning-fg)]">
                         Desactualizada
@@ -136,13 +150,22 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
                     )}
                   </p>
                   <p className="mt-0.5 text-[var(--text-muted)]">
-                    Guardado: <span className="text-[var(--text-primary)]">{labels.currentText}</span>
+                    Guardado:{" "}
+                    <span className="text-[var(--text-primary)]">
+                      {labels.currentText}
+                    </span>
                     {" · "}
-                    Enviado: <span className="text-[var(--text-primary)]">{labels.submittedText}</span>
+                    Enviado:{" "}
+                    <span className="text-[var(--text-primary)]">
+                      {labels.submittedText}
+                    </span>
                     {d.isStale && (
                       <>
                         {" · "}
-                        Ahora: <span className="text-[var(--text-primary)]">{labels.liveText}</span>
+                        Ahora:{" "}
+                        <span className="text-[var(--text-primary)]">
+                          {labels.liveText}
+                        </span>
                       </>
                     )}
                   </p>
@@ -157,7 +180,9 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
                     <button
                       type="button"
                       disabled={blocked || busy}
-                      onClick={() => setPending({ discrepancy: d, action: "apply" })}
+                      onClick={() =>
+                        setPending({ discrepancy: d, action: "apply" })
+                      }
                       className="rounded-md bg-[var(--brand)] px-3 py-1.5 text-xs font-medium text-[var(--brand-foreground)] hover:bg-[var(--brand-hover)] disabled:opacity-50"
                     >
                       Aplicar
@@ -167,7 +192,9 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
                     <button
                       type="button"
                       disabled={blocked || busy}
-                      onClick={() => setPending({ discrepancy: d, action: "dismiss" })}
+                      onClick={() =>
+                        setPending({ discrepancy: d, action: "dismiss" })
+                      }
                       className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-muted)] disabled:opacity-50"
                     >
                       Descartar
@@ -186,7 +213,11 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
           onClose={() => setPending(null)}
           // Mientras procesa no se puede cerrar con Esc.
           blocked={busy}
-          title={pending.action === "apply" ? "Confirmar cambio" : "Confirmar descarte"}
+          title={
+            pending.action === "apply"
+              ? "Confirmar cambio"
+              : "Confirmar descarte"
+          }
           description={
             pending.action === "apply"
               ? applyConfirmationText(pending.discrepancy, {
@@ -211,7 +242,11 @@ export function DiscrepanciesPanel({ farmerId, blocked, onApplied }: Props) {
               onClick={confirm}
               className="rounded-md bg-[var(--brand)] px-4 py-2 text-xs font-medium text-[var(--brand-foreground)] hover:bg-[var(--brand-hover)] disabled:opacity-50"
             >
-              {busy ? "Procesando…" : pending.action === "apply" ? "Aplicar" : "Descartar"}
+              {busy
+                ? "Procesando…"
+                : pending.action === "apply"
+                  ? "Aplicar"
+                  : "Descartar"}
             </button>
           </div>
         </Dialog>

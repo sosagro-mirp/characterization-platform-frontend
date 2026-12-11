@@ -24,7 +24,11 @@ export function CoverageTab({
       })
       .catch((err) => {
         if (!cancelled)
-          setError(err instanceof Error ? err.message : "Error al cargar la cobertura.");
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Error al cargar la cobertura.",
+          );
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -35,7 +39,9 @@ export function CoverageTab({
   }, [farmerId]);
 
   if (loading)
-    return <p className="text-sm text-[var(--text-muted)]">Cargando cobertura…</p>;
+    return (
+      <p className="text-sm text-[var(--text-muted)]">Cargando cobertura…</p>
+    );
   if (error || !data)
     return (
       <p className="text-sm text-[var(--danger-fg)]">
