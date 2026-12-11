@@ -406,6 +406,8 @@ export interface SurveyResponseItem {
   questionId: string;
   questionText: string;
   questionType: string;
+  /** Spec 92: lo trae el backend para todos los roles; el diálogo de corrección lo usa. */
+  sectionId?: string;
   sectionTitle: string;
   textValue: string | null;
   numericValue: number | null;
@@ -417,13 +419,58 @@ export interface SurveyResponseItem {
   attachmentStatus: "pending" | "uploaded" | "failed" | null;
   mimeType: string | null;
   originalFilename: string | null;
+  /** Spec 118 — la respuesta fue corregida tras sincronizar. */
+  corrected?: boolean;
+  /** Spec 118 — el servidor dice si la pregunta admite corrección (identidad, archivada, multimedia → `false`). */
+  correctable?: boolean;
 }
 
 export interface SurveyResponsesResult {
   surveyId: string;
   instrumentName: string | null;
   syncedAt: string;
+  /** Spec 118 — número de correcciones; se devuelve como `expectedRevision`. */
+  correctionRevision?: number;
   responses: SurveyResponseItem[];
+}
+
+// ── Spec 118 — corrección de respuestas ya sincronizadas ────────────────────
+
+export interface CorrectionValueView {
+  optionIds: string[] | null;
+  optionTexts: string[] | null;
+  textValue: string | null;
+  numericValue: number | null;
+  booleanValue: boolean | null;
+}
+
+export interface CorrectionEvent {
+  correctionId: string;
+  revision: number;
+  questionId: string;
+  questionText: string;
+  questionType: string;
+  systemField: string | null;
+  isSensitive: boolean;
+  before: CorrectionValueView | null;
+  after: CorrectionValueView | null;
+  reason: string;
+  changeRequestId: string | null;
+  userName?: string;
+  createdAt: string;
+  valuesRedacted?: boolean;
+}
+
+export interface CorrectionsResult {
+  surveyId: string;
+  correctionRevision: number;
+  items: CorrectionEvent[];
+}
+
+export interface CorrectionResult {
+  correctionRevision: number;
+  correction: CorrectionEvent;
+  discrepanciesCreated: number;
 }
 
 // ── Bandeja de revisión de envíos públicos (spec 79) ────────────────────────
