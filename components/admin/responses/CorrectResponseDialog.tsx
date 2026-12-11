@@ -369,8 +369,9 @@ function prefill(
   rows: SurveyResponseItem[],
 ): CorrectionValue {
   const type = question.type.name;
+  // Una opción hoy archivada no se puede volver a enviar: se precarga como «sin elegir».
   const byText = (text: string | null) =>
-    question.options.find((o) => o.text === text);
+    question.options.find((o) => o.text === text && !o.archivedAt);
   const row = rows[0];
   switch (type) {
     case "open_text":
