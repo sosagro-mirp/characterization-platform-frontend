@@ -225,6 +225,7 @@ export function CorrectResponseDialog({
     >
       <form
         id={formId}
+        ref={formRef}
         onSubmit={handleSubmit}
         noValidate
         className="mt-4 space-y-4"
