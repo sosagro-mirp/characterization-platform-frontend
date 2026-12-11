@@ -80,88 +80,87 @@ export default function DeleteFarmerDialog({
       title="Eliminar agricultor"
       description="Esta acción es irreversible: borra al agricultor y todos sus datos de campo asociados."
     >
-        {loadingPreview && (
-          <p className="mt-4 text-sm text-[var(--text-muted)]">
-            Calculando qué se va a borrar…
-          </p>
-        )}
+      {loadingPreview && (
+        <p className="mt-4 text-sm text-[var(--text-muted)]">
+          Calculando qué se va a borrar…
+        </p>
+      )}
 
-        {previewError && (
-          <p className="mt-4 text-sm text-[var(--danger-fg)] rounded-lg bg-[var(--danger-bg)] px-3 py-2">
-            {previewError}
-          </p>
-        )}
+      {previewError && (
+        <p className="mt-4 text-sm text-[var(--danger-fg)] rounded-lg bg-[var(--danger-bg)] px-3 py-2">
+          {previewError}
+        </p>
+      )}
 
-        {!loadingPreview && blocked && (
-          <p className="mt-4 rounded-lg bg-[var(--warning-bg)] px-3 py-2 text-sm text-[var(--warning-fg)]">
-            No se puede borrar: una de sus fincas tiene decisiones de la
-            selección de unidades productivas.
-          </p>
-        )}
+      {!loadingPreview && blocked && (
+        <p className="mt-4 rounded-lg bg-[var(--warning-bg)] px-3 py-2 text-sm text-[var(--warning-fg)]">
+          No se puede borrar: una de sus fincas tiene decisiones de la selección
+          de unidades productivas.
+        </p>
+      )}
 
-        {!loadingPreview && preview && (
-          <div className="mt-4 space-y-3">
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3">
-              <p className="text-xs font-medium text-[var(--text-muted)]">
-                Se eliminará
-              </p>
-              <ul className="mt-1 space-y-1 text-sm text-[var(--text-primary)]">
-                {summarizeDeletionPreview(preview).map((line, i) => (
-                  <li key={i}>• {line}</li>
-                ))}
-                {summarizeDeletionPreview(preview).length === 0 && (
-                  <li>
-                    • Solo el registro del agricultor — no tiene datos
-                    derivados.
-                  </li>
-                )}
-              </ul>
-            </div>
-
-            <div>
-              <label
-                htmlFor="delete-farmer-confirm"
-                className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
-              >
-                {preview.documentId
-                  ? `Escribe el documento del agricultor (${confirmationTarget}) para confirmar`
-                  : `Escribe el nombre del agricultor (${confirmationTarget}) para confirmar`}
-              </label>
-              <input
-                id="delete-farmer-confirm"
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--danger-fg)]"
-                autoComplete="off"
-              />
-            </div>
+      {!loadingPreview && preview && (
+        <div className="mt-4 space-y-3">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3">
+            <p className="text-xs font-medium text-[var(--text-muted)]">
+              Se eliminará
+            </p>
+            <ul className="mt-1 space-y-1 text-sm text-[var(--text-primary)]">
+              {summarizeDeletionPreview(preview).map((line, i) => (
+                <li key={i}>• {line}</li>
+              ))}
+              {summarizeDeletionPreview(preview).length === 0 && (
+                <li>
+                  • Solo el registro del agricultor — no tiene datos derivados.
+                </li>
+              )}
+            </ul>
           </div>
-        )}
 
-        {error && (
-          <p className="mt-4 text-sm text-[var(--danger-fg)] rounded-lg bg-[var(--danger-bg)] px-3 py-2">
-            {error}
-          </p>
-        )}
-
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            {...dialogAutoFocus}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            disabled={!canConfirm || deleting}
-            onClick={onConfirm}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--danger-foreground)] bg-[var(--danger-fg)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {deleting ? "Eliminando…" : "Sí, eliminar"}
-          </button>
+          <div>
+            <label
+              htmlFor="delete-farmer-confirm"
+              className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+            >
+              {preview.documentId
+                ? `Escribe el documento del agricultor (${confirmationTarget}) para confirmar`
+                : `Escribe el nombre del agricultor (${confirmationTarget}) para confirmar`}
+            </label>
+            <input
+              id="delete-farmer-confirm"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--danger-fg)]"
+              autoComplete="off"
+            />
+          </div>
         </div>
+      )}
+
+      {error && (
+        <p className="mt-4 text-sm text-[var(--danger-fg)] rounded-lg bg-[var(--danger-bg)] px-3 py-2">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-6 flex justify-end gap-3">
+        <button
+          type="button"
+          onClick={onCancel}
+          {...dialogAutoFocus}
+          className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          disabled={!canConfirm || deleting}
+          onClick={onConfirm}
+          className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--danger-foreground)] bg-[var(--danger-fg)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          {deleting ? "Eliminando…" : "Sí, eliminar"}
+        </button>
+      </div>
     </Dialog>
   );
 }

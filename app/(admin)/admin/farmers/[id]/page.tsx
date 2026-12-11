@@ -1,9 +1,19 @@
 "use client";
 
-import { cloneElement, isValidElement, useEffect, useId, useState } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
-import { FarmerDetail, UpdateFarmerRequest, UpdateFarmRequest } from "@/app/(admin)/types";
+import {
+  FarmerDetail,
+  UpdateFarmerRequest,
+  UpdateFarmRequest,
+} from "@/app/(admin)/types";
 import {
   deleteFarmerCascade,
   getFarmer,
@@ -47,7 +57,9 @@ export default function EditFarmerPage() {
   const [farmer, setFarmer] = useState<FarmerDetail | null>(null);
   // Spec 78, Fase 13 — estado exacto de consentimiento (GET /api/farmers/:id
   // no lo trae; solo el listado GET /api/farmers agrega hasPendingConsent).
-  const [consentStatus, setConsentStatus] = useState<ConsentStatus | null>(null);
+  const [consentStatus, setConsentStatus] = useState<ConsentStatus | null>(
+    null,
+  );
   // Spec 101 — encuesta a abrir al llegar desde la pestaña «Cobertura».
   const [focusSurveyId, setFocusSurveyId] = useState<string | null>(null);
   const [crops, setCrops] = useState<CropSummary[]>([]);
@@ -87,7 +99,8 @@ export default function EditFarmerPage() {
     }
     getFarm(principalId)
       .then((detail) => {
-        if (!isCancelled()) setSharedWarning(sharedFarmCropsWarning(detail, f.id));
+        if (!isCancelled())
+          setSharedWarning(sharedFarmCropsWarning(detail, f.id));
       })
       .catch(() => {
         // Sin el detalle no se puede avisar; la edición sigue disponible.
@@ -124,19 +137,25 @@ export default function EditFarmerPage() {
         refreshSharedWarning(f, () => cancelled);
       } catch (err) {
         if (!cancelled)
-          setError(err instanceof Error ? err.message : "Error al cargar agricultor.");
+          setError(
+            err instanceof Error ? err.message : "Error al cargar agricultor.",
+          );
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   function toggleCrop(cropId: string) {
     setSelectedCropIds((prev) =>
-      prev.includes(cropId) ? prev.filter((c) => c !== cropId) : [...prev, cropId],
+      prev.includes(cropId)
+        ? prev.filter((c) => c !== cropId)
+        : [...prev, cropId],
     );
   }
 
@@ -199,7 +218,8 @@ export default function EditFarmerPage() {
     }
   }
 
-  if (loading) return <p className="text-sm text-[var(--text-muted)]">Cargando…</p>;
+  if (loading)
+    return <p className="text-sm text-[var(--text-muted)]">Cargando…</p>;
 
   if (!farmer) {
     return (
@@ -220,9 +240,13 @@ export default function EditFarmerPage() {
     (farmer.farm
       ? farmName !== (farmer.farm.name ?? "") ||
         vereda !== (farmer.farm.vereda ?? "") ||
-        altitude !== (farmer.farm.altitude != null ? String(farmer.farm.altitude) : "") ||
+        altitude !==
+          (farmer.farm.altitude != null ? String(farmer.farm.altitude) : "") ||
         selectedCropIds.toSorted().join() !==
-          (farmer.farm.crops ?? []).map((c) => c.cropId).sort().join()
+          (farmer.farm.crops ?? [])
+            .map((c) => c.cropId)
+            .sort()
+            .join()
       : false);
 
   const locationParts = [
@@ -250,7 +274,9 @@ export default function EditFarmerPage() {
             {farmer.name}
           </h1>
           {locationParts.length > 0 && (
-            <p className="text-xs text-[var(--text-muted)]">{locationParts.join(" · ")}</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              {locationParts.join(" · ")}
+            </p>
           )}
         </div>
       </div>
@@ -304,11 +330,13 @@ export default function EditFarmerPage() {
             >
               <span className="font-semibold">Consentimiento informado:</span>
               <span>
-                {consentStatus.status === "valid" && `vigente (v${consentStatus.acceptedVersion})`}
+                {consentStatus.status === "valid" &&
+                  `vigente (v${consentStatus.acceptedVersion})`}
                 {consentStatus.status === "outdated_version" &&
                   `pendiente — versión aceptada (v${consentStatus.acceptedVersion}) quedó desactualizada`}
                 {consentStatus.status === "revoked" && "pendiente — revocado"}
-                {consentStatus.status === "none" && "pendiente — nunca se registró"}
+                {consentStatus.status === "none" &&
+                  "pendiente — nunca se registró"}
               </span>
             </div>
           )}
@@ -323,16 +351,33 @@ export default function EditFarmerPage() {
               </div>
               <div className="flex flex-col gap-4 p-4">
                 <Field label="Nombre completo" required>
-                  <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className={inputClass}
+                  />
                 </Field>
                 <Field label="Número de documento">
-                  <input value={documentId} onChange={(e) => setDocumentId(e.target.value)} className={inputClass} />
+                  <input
+                    value={documentId}
+                    onChange={(e) => setDocumentId(e.target.value)}
+                    className={inputClass}
+                  />
                 </Field>
                 <Field label="Teléfono">
-                  <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} />
+                  <input
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className={inputClass}
+                  />
                 </Field>
                 <Field label="Correo electrónico">
-                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={inputClass}
+                  />
                 </Field>
               </div>
             </section>
@@ -347,10 +392,18 @@ export default function EditFarmerPage() {
                 </div>
                 <div className="flex flex-col gap-4 p-4">
                   <Field label="Nombre de la finca">
-                    <input value={farmName} onChange={(e) => setFarmName(e.target.value)} className={inputClass} />
+                    <input
+                      value={farmName}
+                      onChange={(e) => setFarmName(e.target.value)}
+                      className={inputClass}
+                    />
                   </Field>
                   <Field label="Vereda / Sector">
-                    <input value={vereda} onChange={(e) => setVereda(e.target.value)} className={inputClass} />
+                    <input
+                      value={vereda}
+                      onChange={(e) => setVereda(e.target.value)}
+                      className={inputClass}
+                    />
                   </Field>
                   <Field label="Altitud (m.s.n.m.)">
                     <input
@@ -363,7 +416,9 @@ export default function EditFarmerPage() {
                   </Field>
 
                   <div>
-                    <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">Cultivos</p>
+                    <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                      Cultivos
+                    </p>
                     {sharedWarning && (
                       <p className="mb-2 rounded-md border border-[var(--warning-fg)]/30 bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--warning-fg)]">
                         {sharedWarning}
@@ -404,15 +459,21 @@ export default function EditFarmerPage() {
               </div>
               <ul className="divide-y divide-[var(--border)]">
                 {presentedFarms.map((f) => (
-                  <li key={f.farmId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+                  <li
+                    key={f.farmId}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
+                  >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                         {f.name}
                       </p>
                       <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
-                        {[f.vereda, f.townName].filter(Boolean).join(" · ") || "Sin ubicación"}
+                        {[f.vereda, f.townName].filter(Boolean).join(" · ") ||
+                          "Sin ubicación"}
                         {" · "}
-                        {f.cropNames.length > 0 ? f.cropNames.join(", ") : "Sin cultivos"}
+                        {f.cropNames.length > 0
+                          ? f.cropNames.join(", ")
+                          : "Sin cultivos"}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-primary)]">
@@ -476,7 +537,11 @@ export default function EditFarmerPage() {
       )}
 
       {activeTab === "encuestas" && (
-        <SurveysTab farmerId={id} initialSurveyId={focusSurveyId} />
+        <SurveysTab
+          farmerId={id}
+          initialSurveyId={focusSurveyId}
+          onOpenDiscrepancies={() => setActiveTab("datos")}
+        />
       )}
 
       {confirmDelete && (
@@ -512,7 +577,10 @@ function Field({
   const controlId = useId();
   return (
     <div className={className}>
-      <label htmlFor={controlId} className="mb-1.5 block text-xs text-[var(--text-muted)]">
+      <label
+        htmlFor={controlId}
+        className="mb-1.5 block text-xs text-[var(--text-muted)]"
+      >
         {label} {required && <span className="text-[var(--danger-fg)]">*</span>}
       </label>
       {isValidElement<{ id?: string }>(children)

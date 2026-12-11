@@ -2,8 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { ChevronRight, ClipboardList } from "lucide-react";
-import type { SurveyListItem, SurveyResponsesResult } from "@/app/(admin)/types";
-import { getSurveysByFarmer, getSurveyResponses } from "@/services/surveys.service";
+import type {
+  CorrectionResult,
+  SurveyListItem,
+  SurveyResponseItem,
+  SurveyResponsesResult,
+} from "@/app/(admin)/types";
+import { CorrectResponseDialog } from "@/components/admin/responses/CorrectResponseDialog";
+import { useAuthStore } from "@/store/useAuthStore";
+import {
+  getSurveysByFarmer,
+  getSurveyResponses,
+} from "@/services/surveys.service";
 import { ResponsesAccordion } from "./ResponsesAccordion";
 
 function formatDate(iso: string) {
@@ -17,16 +27,31 @@ function formatDate(iso: string) {
 export function SurveysTab({
   farmerId,
   initialSurveyId = null,
+  onOpenDiscrepancies,
 }: {
   farmerId: string;
   /** Spec 101 — encuesta que se abre al llegar desde «Cobertura». */
   initialSurveyId?: string | null;
+  /** Spec 118 — lleva a la ficha, donde viven las discrepancias que deja una corrección. */
+  onOpenDiscrepancies?: () => void;
 }) {
+  const role = useAuthStore((s) => s.user?.role);
+  const canCorrect = role === "admin" || role === "researcher";
+  const [correcting, setCorrecting] = useState<{
+    surveyId: string;
+    rows: SurveyResponseItem[];
+  } | null>(null);
+  const [notice, setNotice] = useState<{
+    surveyId: string;
+    discrepancies: number;
+  } | null>(null);
   const [surveys, setSurveys] = useState<SurveyListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [responsesMap, setResponsesMap] = useState<Record<string, SurveyResponsesResult>>({});
+  const [responsesMap, setResponsesMap] = useState<
+    Record<string, SurveyResponsesResult>
+  >({});
   const [loadingResponses, setLoadingResponses] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,7 +62,9 @@ export function SurveysTab({
       })
       .catch((err) => {
         if (!cancelled)
-          setError(err instanceof Error ? err.message : "Error al cargar encuestas.");
+          setError(
+            err instanceof Error ? err.message : "Error al cargar encuestas.",
+          );
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -73,17 +100,46 @@ export function SurveysTab({
     }
   }
 
-  if (loading)
-    return <p className="text-sm text-[var(--text-muted)]">Cargando encuestas…</p>;
+  /** Recarga las respuestas; devuelve la revisión vigente y las filas de esa pregunta, o `null`. */
+  async function reloadResponses(
+    surveyId: string,
+    questionId?: string,
+  ): Promise<{ revision: number; rows: SurveyResponseItem[] } | null> {
+    try {
+      const data = await getSurveyResponses(surveyId);
+      setResponsesMap((prev) => ({ ...prev, [surveyId]: data }));
+      return {
+        revision: data.correctionRevision ?? 0,
+        rows: questionId
+          ? data.responses.filter((r) => r.questionId === questionId)
+          : [],
+      };
+    } catch {
+      return null;
+    }
+  }
 
-  if (error)
-    return <p className="text-sm text-[var(--danger-fg)]">{error}</p>;
+  async function handleSaved(surveyId: string, result: CorrectionResult) {
+    setCorrecting(null);
+    await reloadResponses(surveyId);
+    setNotice({ surveyId, discrepancies: result.discrepanciesCreated });
+  }
+
+  if (loading)
+    return (
+      <p className="text-sm text-[var(--text-muted)]">Cargando encuestas…</p>
+    );
+
+  if (error) return <p className="text-sm text-[var(--danger-fg)]">{error}</p>;
 
   if (surveys.length === 0) {
     return (
       <div className="flex flex-col items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-6 py-16 text-center">
         <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-[var(--surface-muted)]">
-          <ClipboardList className="size-5 text-[var(--text-muted)]" aria-hidden="true" />
+          <ClipboardList
+            className="size-5 text-[var(--text-muted)]"
+            aria-hidden="true"
+          />
         </div>
         <p className="text-sm font-semibold text-[var(--text-primary)]">
           Este agricultor no tiene encuestas registradas
@@ -95,7 +151,8 @@ export function SurveysTab({
   return (
     <div className="flex flex-col gap-2.5">
       {surveys.map((survey) => {
-        const instrumentName = survey.instruments?.[0]?.name ?? "Sin instrumento";
+        const instrumentName =
+          survey.instruments?.[0]?.name ?? "Sin instrumento";
         const isExpanded = expandedId === survey.surveyId;
         const result = responsesMap[survey.surveyId];
         const isLoadingThis = loadingResponses === survey.surveyId;
@@ -128,7 +185,9 @@ export function SurveysTab({
                 )}
                 {(survey.farm || survey.crop) && (
                   <p className="mt-0.5 truncate text-[10.5px] text-[var(--text-muted)]">
-                    {[survey.farm?.name, survey.crop?.name].filter(Boolean).join(" · ")}
+                    {[survey.farm?.name, survey.crop?.name]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 )}
               </div>
@@ -150,7 +209,45 @@ export function SurveysTab({
                     Cargando respuestas…
                   </p>
                 ) : result ? (
-                  <ResponsesAccordion responses={result.responses} />
+                  <>
+                    {notice?.surveyId === survey.surveyId && (
+                      <p
+                        role="status"
+                        className="mb-3 rounded-md bg-[var(--success-bg)] px-3 py-2 text-sm text-[var(--success-fg)]"
+                      >
+                        Corrección registrada. La ficha del productor no cambió.
+                        {notice.discrepancies > 0 && (
+                          <>
+                            {" "}
+                            Quedaron {notice.discrepancies} diferencia(s) por
+                            revisar
+                            {onOpenDiscrepancies && (
+                              <>
+                                {" — "}
+                                <button
+                                  type="button"
+                                  onClick={onOpenDiscrepancies}
+                                  className="font-semibold underline"
+                                >
+                                  Revisarlas en la ficha
+                                </button>
+                              </>
+                            )}
+                            .
+                          </>
+                        )}
+                      </p>
+                    )}
+                    <ResponsesAccordion
+                      responses={result.responses}
+                      surveyId={survey.surveyId}
+                      correctionRevision={result.correctionRevision ?? 0}
+                      canCorrect={canCorrect}
+                      onCorrect={(rows) =>
+                        setCorrecting({ surveyId: survey.surveyId, rows })
+                      }
+                    />
+                  </>
                 ) : (
                   <p className="text-sm text-[var(--danger-fg)]">
                     No se pudieron cargar las respuestas.
@@ -161,6 +258,18 @@ export function SurveysTab({
           </div>
         );
       })}
+      {correcting && (
+        <CorrectResponseDialog
+          surveyId={correcting.surveyId}
+          rows={correcting.rows}
+          revision={responsesMap[correcting.surveyId]?.correctionRevision ?? 0}
+          onClose={() => setCorrecting(null)}
+          onSaved={(result) => handleSaved(correcting.surveyId, result)}
+          onReload={() =>
+            reloadResponses(correcting.surveyId, correcting.rows[0].questionId)
+          }
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/apiClient";
+import type { CorrectionPayload } from "@/lib/responses/correction";
 import type {
   ProcessBody,
   ProcessPreview,
@@ -9,6 +10,8 @@ import type {
   ExtractFarmerResult,
 } from "@/app/(instrument)/types";
 import type {
+  CorrectionResult,
+  CorrectionsResult,
   PublicSubmissionListItem,
   PublicSubmissionReviewStatus,
   SurveyListItem,
@@ -108,6 +111,31 @@ export function getSurveyResponses(surveyId: string): Promise<SurveyResponsesRes
   return apiClient.get<SurveyResponsesResult>(
     `/api/surveys/${surveyId}/responses`,
     { cache: "no-store" },
+  );
+}
+
+// ── Spec 118 — corrección de respuestas ya sincronizadas ────────────────────
+
+/** Historial de correcciones de una encuesta, del más reciente al más antiguo. */
+export function getSurveyCorrections(surveyId: string): Promise<CorrectionsResult> {
+  return apiClient.get<CorrectionsResult>(`/api/surveys/${surveyId}/corrections`, {
+    cache: "no-store",
+  });
+}
+
+/**
+ * Corrige la respuesta de UNA pregunta. Errores con `code` en el cuerpo del
+ * `ApiError`: `CORRECTION_REVISION_CONFLICT` (409, trae `currentRevision`),
+ * `SURVEY_NOT_SUBMITTED`, `CORRECTION_NOT_ALLOWED`, `INVALID_CORRECTION_VALUE`…
+ */
+export function correctSurveyResponse(
+  surveyId: string,
+  questionId: string,
+  payload: CorrectionPayload,
+): Promise<CorrectionResult> {
+  return apiClient.patch<CorrectionResult>(
+    `/api/surveys/${surveyId}/responses/${questionId}`,
+    payload,
   );
 }
 
