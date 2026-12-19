@@ -42,8 +42,10 @@ function nextWithCsp(request: NextRequest) {
   // Next copia a la petición las cabeceras de respuesta del middleware. Debe ser
   // la misma política, con el mismo nonce: otra CSP aquí o en `next.config.ts`
   // dejaría sus scripts sin nonce (bug/frontend-csp-nonce-prod).
-  // DEBT: los archivos que excluye el `matcher` (estáticos, imágenes) no reciben
-  // CSP.
+  // DEBT: el `matcher` excluye toda ruta con un punto, no solo los archivos: una
+  // página como `/encuesta/a.b` o un 404 como `/no.existe` salen sin CSP.
+  // `_global-error` (la 500 por defecto de Next) es estática y no lleva nonce: si
+  // la recibe, sus scripts se bloquean y generan reportes, pero el texto se ve.
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set(
     "Reporting-Endpoints",

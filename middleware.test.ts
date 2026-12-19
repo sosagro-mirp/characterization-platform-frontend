@@ -144,6 +144,15 @@ describe("middleware — nonce de la CSP estricta (spec 106)", () => {
     );
   });
 
+  // El layout toma de `x-nonce` el nonce del script anti-FOUC.
+  it("pasa en x-nonce el mismo nonce que lleva la CSP", () => {
+    const res = middleware(makeRequest("/"));
+    const csp = res.headers.get("content-security-policy") ?? "";
+    const nonce = res.headers.get("x-middleware-request-x-nonce");
+    expect(nonce).toBeTruthy();
+    expect(csp).toContain(`'nonce-${nonce}'`);
+  });
+
   it("no sirve además una copia en Report-Only", () => {
     const res = middleware(makeRequest("/"));
     expect(res.headers.get("content-security-policy-report-only")).toBeNull();
