@@ -14,10 +14,9 @@ import {
   generateNonce,
 } from "@/lib/security/csp";
 
-// Spec 106 — la CSP estricta se sirve en Report-Only mientras la laxa sigue
-// aplicada desde un <meta> de `app/layout.tsx`. El nonce se propaga a Next por
-// la cabecera de la petición, y el layout lo lee de `x-nonce` para el script
-// anti-FOUC.
+// Spec 106 — la CSP estricta se sirve aplicada, con un nonce por petición. El
+// nonce se propaga a Next por la cabecera de la petición, y el layout lo lee de
+// `x-nonce` para el script anti-FOUC.
 const apiOrigin = (
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000"
 ).replace(/\/$/, "");
@@ -37,20 +36,17 @@ function nextWithCsp(request: NextRequest) {
   });
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("Content-Security-Policy-Report-Only", csp);
-  // Next toma el nonce de `content-security-policy` antes que de la versión
-  // Report-Only. Sin esto, en producción sus scripts salían sin nonce
-  // (bug/frontend-csp-nonce-prod). Es una cabecera de la petición: no llega al
-  // navegador, que solo recibe la política en Report-Only.
+  // De esta cabecera de la petición saca Next el nonce para sus scripts.
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
-  // No se pone aquí ninguna CSP *aplicada*: Next copia a la petición las
-  // cabeceras de respuesta del middleware y pisaría la estricta. La laxa va en
-  // un <meta> de `app/layout.tsx` (bug/frontend-csp-nonce-prod).
-  // DEBT: las respuestas que no son HTML (estáticos, imágenes, API) y la 500
-  // por defecto de Next (`_global-error`, con su propio <html>) ya no reciben
-  // CSP aplicada; antes la ponía `next.config.ts` en todas las rutas.
-  response.headers.set("Content-Security-Policy-Report-Only", csp);
+  // Next copia a la petición las cabeceras de respuesta del middleware. Debe ser
+  // la misma política, con el mismo nonce: otra CSP aquí o en `next.config.ts`
+  // dejaría sus scripts sin nonce (bug/frontend-csp-nonce-prod).
+  // DEBT: el `matcher` excluye toda ruta con un punto, no solo los archivos: una
+  // página como `/encuesta/a.b` o un 404 como `/no.existe` salen sin CSP.
+  // `_global-error` (la 500 por defecto de Next) es estática y no lleva nonce: si
+  // la recibe, sus scripts se bloquean y generan reportes, pero el texto se ve.
+  response.headers.set("Content-Security-Policy", csp);
   response.headers.set(
     "Reporting-Endpoints",
     buildReportingEndpointsHeader(request.nextUrl.origin),

@@ -124,9 +124,9 @@ describe("middleware", () => {
 });
 
 describe("middleware — nonce de la CSP estricta (spec 106)", () => {
-  it("emite la CSP estricta en Report-Only con un nonce y Reporting-Endpoints", () => {
+  it("emite la CSP estricta aplicada con un nonce y Reporting-Endpoints", () => {
     const res = middleware(makeRequest("/"));
-    const csp = res.headers.get("content-security-policy-report-only") ?? "";
+    const csp = res.headers.get("content-security-policy") ?? "";
     expect(csp).toMatch(/script-src [^;]*'nonce-[A-Za-z0-9+/=]+'/);
     expect(csp).not.toMatch(/script-src [^;]*'unsafe-inline'/);
     expect(res.headers.get("reporting-endpoints")).toMatch(/^csp-endpoint="/);
@@ -136,7 +136,7 @@ describe("middleware — nonce de la CSP estricta (spec 106)", () => {
   // cabecera `content-security-policy` de la petición y sus scripts salían sin él.
   it("pasa la política estricta a Next en la cabecera content-security-policy de la petición", () => {
     const res = middleware(makeRequest("/"));
-    const sent = res.headers.get("content-security-policy-report-only") ?? "";
+    const sent = res.headers.get("content-security-policy") ?? "";
     const forNext = res.headers.get("x-middleware-request-content-security-policy") ?? "";
     expect(forNext).toBe(sent);
     expect(res.headers.get("x-middleware-override-headers")).toContain(
@@ -144,9 +144,18 @@ describe("middleware — nonce de la CSP estricta (spec 106)", () => {
     );
   });
 
-  it("no sirve ninguna CSP aplicada en cabecera (Next la copiaría a la petición)", () => {
+  // El layout toma de `x-nonce` el nonce del script anti-FOUC.
+  it("pasa en x-nonce el mismo nonce que lleva la CSP", () => {
     const res = middleware(makeRequest("/"));
-    expect(res.headers.get("content-security-policy")).toBeNull();
+    const csp = res.headers.get("content-security-policy") ?? "";
+    const nonce = res.headers.get("x-middleware-request-x-nonce");
+    expect(nonce).toBeTruthy();
+    expect(csp).toContain(`'nonce-${nonce}'`);
+  });
+
+  it("no sirve además una copia en Report-Only", () => {
+    const res = middleware(makeRequest("/"));
+    expect(res.headers.get("content-security-policy-report-only")).toBeNull();
   });
 
   it("declara el endpoint de reportes con URL absoluta del mismo origen", () => {
@@ -158,7 +167,7 @@ describe("middleware — nonce de la CSP estricta (spec 106)", () => {
 
   it("genera un nonce distinto en cada petición", () => {
     const nonceOf = (r: Response) =>
-      r.headers.get("content-security-policy-report-only")!.match(/'nonce-([^']+)'/)![1];
+      r.headers.get("content-security-policy")!.match(/'nonce-([^']+)'/)![1];
     expect(nonceOf(middleware(makeRequest("/")))).not.toBe(
       nonceOf(middleware(makeRequest("/"))),
     );
