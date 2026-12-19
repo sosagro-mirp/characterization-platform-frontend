@@ -38,6 +38,16 @@ describe("e2e-106 — Aplicación de la CSP estricta (etapa B)", () => {
     }
   });
 
+  // Next copia las cabeceras de `next.config.ts` a la petición: cualquier CSP ahí
+  // pisaría la estricta y dejaría sus scripts sin nonce (bug/frontend-csp-nonce-prod).
+  it("next.config.ts no declara ninguna CSP en cabecera", async () => {
+    vi.resetModules();
+    const { default: nextConfig } = await import("./next.config");
+    const rules = (await nextConfig.headers?.()) ?? [];
+    const keys = rules.flatMap((r) => r.headers.map((h) => h.key.toLowerCase()));
+    expect(keys.filter((k) => k.startsWith("content-security-policy"))).toEqual([]);
+  });
+
   // bug/frontend-csp-nonce-prod: la laxa pasó a un <meta> del layout. El caso de
   // arriba ya no la ve, así que estos dos cubren el resto de C9.
   it("C9 — el layout ya no aplica la CSP laxa por <meta>", () => {
