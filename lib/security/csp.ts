@@ -54,36 +54,6 @@ export function buildContentSecurityPolicy({
 }
 
 /**
- * CSP laxa que sigue **aplicada** durante la etapa A del spec 106. Va en una
- * etiqueta `<meta http-equiv>` del layout, no en una cabecera: Next copia a la
- * petición las cabeceras de `next.config.ts` y las de respuesta del middleware,
- * así que una CSP aplicada por cabecera pisaba la estricta y Next leía de ella
- * el nonce, que no tiene (bug/frontend-csp-nonce-prod). Mismo contenido que
- * antes salvo `frame-ancestors`, que `<meta>` no admite (lo cubre
- * `X-Frame-Options: DENY`). Se retira en la etapa B.
- */
-export function buildLegacyContentSecurityPolicy({
-  isDev,
-  apiOrigin,
-  mediaOrigin,
-}: Omit<CspOptions, "nonce">): string {
-  const withMedia = (sources: string) =>
-    mediaOrigin ? `${sources} ${mediaOrigin}` : sources;
-  return [
-    "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline'",
-    `img-src ${withMedia("'self' data: blob:")}`,
-    `media-src ${withMedia("'self' blob:")}`,
-    "font-src 'self' data:",
-    `connect-src 'self' ${apiOrigin}${isDev ? " ws: wss:" : ""}`,
-    "base-uri 'self'",
-    "form-action 'self'",
-    "object-src 'none'",
-  ].join("; ");
-}
-
-/**
  * `Reporting-Endpoints` con la URL del receptor. Con `origin` se declara
  * absoluta: Chrome no siempre resuelve una ruta relativa y entonces no entrega
  * los reportes (bug/frontend-csp-nonce-prod).

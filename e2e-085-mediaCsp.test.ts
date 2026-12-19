@@ -11,9 +11,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const MEDIA_ORIGIN =
   "https://sosagro-media.0000000000000000000000000000000.r2.cloudflarestorage.com";
 
-// Spec 106 (bug/frontend-csp-nonce-prod): la CSP aplicada salió de
-// `next.config.ts` y va en un <meta> del layout, construida por
-// `legacyCspFromEnv()` con el origen tal como llega en la variable de entorno.
+// Spec 106 (Fase 6): la CSP aplicada es la estricta que sirve `middleware.ts`,
+// con el origen tal como llega en la variable de entorno.
 async function loadCsp(mediaOrigin: string | undefined): Promise<Map<string, string>> {
   vi.resetModules();
   if (mediaOrigin === undefined) {
@@ -21,8 +20,10 @@ async function loadCsp(mediaOrigin: string | undefined): Promise<Map<string, str
   } else {
     vi.stubEnv("NEXT_PUBLIC_MEDIA_ORIGIN", mediaOrigin);
   }
-  const { legacyCspFromEnv } = await import("./lib/security/legacyCsp");
-  const csp = legacyCspFromEnv();
+  const { NextRequest } = await import("next/server");
+  const { middleware } = await import("./middleware");
+  const res = middleware(new NextRequest("https://app.sosagro.test/"));
+  const csp = res.headers.get("content-security-policy") ?? "";
   return new Map(
     csp.split(";").map((d) => {
       const [name, ...sources] = d.trim().split(/\s+/);
